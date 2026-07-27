@@ -175,6 +175,41 @@
         });
     }
 
+    // DOMPurify 的 mXSS 防護機制只要在 <style> 內容中看到疑似標籤的文字
+    // (例如 CSS @property 的 syntax: "<percentage>")，就會把整個 <style>
+    // 標籤砍掉。這裡先把 <style>...</style> 原封不動抽走、換成無害的
+    // placeholder div 餵給 DOMPurify，清完再把原始 CSS 文字塞回去。
+    // <style> 內容本身不具備瀏覽器可執行的能力 (不像 <script>)，且此區塊
+    // 是渲染在 sandbox="allow-same-origin" 的獨立 iframe 中，不會被
+    // 重新解析進頁面其他地方，所以還原 CSS 原文是安全的。
+    const STYLE_PLACEHOLDER_ATTR = "data-wsr-style-placeholder";
+
+    function protectStyleBlocks(htmlString) {
+        const blocks = [];
+        const protectedHtml = htmlString.replace(
+            /<style([^>]*)>([\s\S]*?)<\/style>/gi,
+            (match, attrs, css) => {
+                const idx = blocks.length;
+                blocks.push({ attrs, css });
+                return `<div ${STYLE_PLACEHOLDER_ATTR}="${idx}"></div>`;
+            }
+        );
+        return { protectedHtml, blocks };
+    }
+
+    function restoreStyleBlocks(htmlString, blocks) {
+        if (!blocks.length) return htmlString;
+        const placeholderRe = new RegExp(
+            `<div[^>]*\\s${STYLE_PLACEHOLDER_ATTR}="(\\d+)"[^>]*>\\s*</div>`,
+            "gi"
+        );
+        return htmlString.replace(placeholderRe, (match, idx) => {
+            const block = blocks[Number(idx)];
+            if (!block) return "";
+            return `<style${block.attrs}>${block.css}</style>`;
+        });
+    }
+
     function renderHtmlBlocks(container) {
         container.querySelectorAll(".html-block-container[data-html-content]").forEach((box) => {
             const iframe = box.querySelector("iframe.html-block-iframe");
@@ -182,17 +217,21 @@
             const htmlContent = decodeURIComponent(box.dataset.htmlContent || "");
             if (!htmlContent.trim()) return;
 
-            const cleanHtml = DOMPurify.sanitize(htmlContent, {
+            const { protectedHtml, blocks } = protectStyleBlocks(htmlContent);
+
+            const sanitized = DOMPurify.sanitize(protectedHtml, {
                 ALLOWED_TAGS: HTML_BLOCK_ALLOWED_TAGS,
                 ALLOWED_ATTR: [
                     'href', 'title', 'target', 'rel', 'id', 'class', 'style', 'lang', 'charset', 'name', 'content',
-                    'colspan', 'rowspan', 'width', 'height', 'alt', 'src'
+                    'colspan', 'rowspan', 'width', 'height', 'alt', 'src', STYLE_PLACEHOLDER_ATTR
                 ],
                 ALLOW_DATA_ATTR: false,
                 FORCE_BODY: false,
                 RETURN_DOM: false,
                 WHOLE_DOCUMENT: true,
             });
+
+            const cleanHtml = restoreStyleBlocks(sanitized, blocks);
 
             iframe.addEventListener("load", () => {
                 try {
