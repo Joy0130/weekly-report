@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>標籤管理 - 後台</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16x16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link href="/assets/css/theme.css" rel="stylesheet">
+    <link href="/assets/css/admin.css" rel="stylesheet">
+</head>
+<body class="admin" data-admin-page="tags" data-page-title="標籤管理">
+<script>if (localStorage.getItem("admin_sidebar_collapsed") === "1") document.body.classList.add("sidebar-collapsed");</script>
+
+<div class="admin-layout">
+    <div id="admin-sidebar"></div>
+
+    <div class="admin-content">
+        <div id="admin-topbar"></div>
+
+        <main class="admin-main">
+            <div class="row g-3">
+                <!-- 新增/編輯區 -->
+                <div class="col-lg-4">
+                    <div class="data-card" style="position:sticky; top:1rem;">
+                        <div class="card-header">
+                            <h3>
+                                <i class="bi bi-plus-square me-2"></i>
+                                <span id="formTitle">新增標籤</span>
+                            </h3>
+                        </div>
+                        <div class="card-body">
+                            <form id="tagForm">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">名稱 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="tagName" required maxlength="50">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">顏色</label>
+                                    <div class="d-flex gap-2 align-items-center">
+                                        <input type="color" class="form-control form-control-color" id="tagColor" value="#3B82F6">
+                                        <input type="text" class="form-control" id="tagColorText" value="#3B82F6" maxlength="7">
+                                    </div>
+                                    <div class="mt-2">
+                                        <span class="text-muted-custom small">預覽：</span>
+                                        <span class="tag-chip" id="preview" style="background:#3B82F6">標籤預覽</span>
+                                    </div>
+                                </div>
+
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-check-lg me-1"></i>
+                                        <span id="submitBtnText">新增</span>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary d-none"
+                                            id="cancelEditBtn" onclick="cancelEdit()">
+                                        取消編輯
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 列表 -->
+                <div class="col-lg-8">
+                    <div class="data-card">
+                        <div class="card-header">
+                            <h3><i class="bi bi-tags me-2"></i>標籤列表</h3>
+                            <span class="text-muted-custom" id="totalCount">共 0 個</span>
+                        </div>
+                        <div class="card-body no-padding">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>預覽</th>
+                                        <th>名稱</th>
+                                        <th>色碼</th>
+                                        <th>使用數</th>
+                                        <th>建立者</th>
+                                        <th>最後更新者</th>
+                                        <th style="width:100px;">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tagsList">
+                                    <tr><td colspan="7" class="text-center py-5">載入中...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 刪除確認 Modal -->
+<div class="modal fade" id="deleteTagModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger me-2"></i>確認刪除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                確定要刪除標籤「<strong id="deleteTagName"></strong>」嗎？
+                <div id="deleteTagUsageWarning" class="text-danger mt-2 d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteTagBtn">確認刪除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/admin/common.js"></script>
+
+<script>
+    let editingId = null;
+
+    const colorInput = document.getElementById("tagColor");
+    const colorText = document.getElementById("tagColorText");
+    const nameInput = document.getElementById("tagName");
+    const preview = document.getElementById("preview");
+
+    // 顏色雙向綁定
+    colorInput.addEventListener("input", () => {
+        colorText.value = colorInput.value;
+        updatePreview();
+    });
+    colorText.addEventListener("input", () => {
+        if (/^#[0-9A-Fa-f]{6}$/.test(colorText.value)) {
+            colorInput.value = colorText.value;
+            updatePreview();
+        }
+    });
+    nameInput.addEventListener("input", updatePreview);
+
+    function updatePreview() {
+        preview.textContent = nameInput.value || "標籤預覽";
+        preview.style.background = colorInput.value;
+    }
+
+    async function loadTags() {
+        try {
+            const tags = await api.adminListTags();
+            document.getElementById("totalCount").textContent = `共 ${tags.length} 個`;
+
+            if (!tags.length) {
+                document.getElementById("tagsList").innerHTML = `
+                    <tr><td colspan="7" class="text-center py-5 text-muted-custom">
+                        <i class="bi bi-tags" style="font-size:2rem;"></i>
+                        <div class="mt-2">尚無標籤</div>
+                    </td></tr>`;
+                return;
+            }
+
+            document.getElementById("tagsList").innerHTML = tags.map(t => `
+                <tr>
+                    <td><span class="tag-chip" style="background:${t.color}">${t.name}</span></td>
+                    <td>${t.name}</td>
+                    <td><code>${t.color}</code></td>
+                    <td>${t.usage_count > 0
+                        ? `<span class="badge bg-secondary">${t.usage_count}</span>`
+                        : '<span class="text-muted-custom">未使用</span>'}</td>
+                    <td class="text-muted-custom">${t.created_by || '—'}</td>
+                    <td class="text-muted-custom">${t.updated_by || '—'}</td>
+                    <td>
+                        <button class="btn-icon" title="編輯"
+                                onclick="editTag(${t.id}, '${t.name.replace(/'/g, "\\'")}', '${t.color}')">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button class="btn-icon danger" style="margin-top:5px" title="刪除"
+                                onclick="deleteTag(${t.id}, '${t.name.replace(/'/g, "\\'")}', ${t.usage_count})">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join("");
+        } catch (err) {
+            toast("載入失敗: " + err.message, "error");
+        }
+    }
+
+    window.editTag = function (id, name, color) {
+        editingId = id;
+        nameInput.value = name;
+        colorInput.value = color;
+        colorText.value = color;
+        updatePreview();
+
+        document.getElementById("formTitle").textContent = "編輯標籤";
+        document.getElementById("submitBtnText").textContent = "更新";
+        document.getElementById("cancelEditBtn").classList.remove("d-none");
+        nameInput.focus();
+    };
+
+    window.cancelEdit = function () {
+        editingId = null;
+        document.getElementById("tagForm").reset();
+        colorInput.value = "#3B82F6";
+        colorText.value = "#3B82F6";
+        updatePreview();
+        document.getElementById("formTitle").textContent = "新增標籤";
+        document.getElementById("submitBtnText").textContent = "新增";
+        document.getElementById("cancelEditBtn").classList.add("d-none");
+    };
+
+    const deleteTagModal = new bootstrap.Modal(document.getElementById("deleteTagModal"));
+    let deleteTagTargetId = null;
+
+    window.deleteTag = function (id, name, usage) {
+        deleteTagTargetId = id;
+        document.getElementById("deleteTagName").textContent = name;
+        const warningEl = document.getElementById("deleteTagUsageWarning");
+        if (usage > 0) {
+            warningEl.textContent = `此標籤目前被 ${usage} 篇週報使用，刪除後會從那些週報上移除。`;
+            warningEl.classList.remove("d-none");
+        } else {
+            warningEl.classList.add("d-none");
+        }
+        deleteTagModal.show();
+    };
+
+    document.getElementById("confirmDeleteTagBtn").addEventListener("click", async () => {
+        try {
+            await api.adminDeleteTag(deleteTagTargetId);
+            deleteTagModal.hide();
+            toast("已刪除", "success");
+            if (editingId === deleteTagTargetId) cancelEdit();
+            loadTags();
+        } catch (err) {
+            toast("刪除失敗: " + err.message, "error");
+        }
+    });
+
+    document.getElementById("tagForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const data = {
+            name: nameInput.value.trim(),
+            color: colorText.value,
+        };
+        try {
+            if (editingId) {
+                await api.adminUpdateTag(editingId, data);
+                toast("已更新", "success");
+            } else {
+                await api.adminCreateTag(data);
+                toast("已新增", "success");
+            }
+            cancelEdit();
+            loadTags();
+        } catch (err) {
+            toast("儲存失敗: " + err.message, "error");
+        }
+    });
+
+    document.addEventListener("admin:ready", loadTags);
+</script>
+</body>
+</html>

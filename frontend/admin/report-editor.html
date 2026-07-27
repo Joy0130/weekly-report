@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<!-- version: phase5d - 附件放在基本資訊下方 -->
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>週報編輯器 - 後台</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16x16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css">
+    <link href="/assets/css/theme.css" rel="stylesheet">
+    <link href="/assets/css/admin.css" rel="stylesheet">
+</head>
+<body class="admin" data-admin-page="reports" data-page-title="週報編輯器">
+<script>if (localStorage.getItem("admin_sidebar_collapsed") === "1") document.body.classList.add("sidebar-collapsed");</script>
+
+<div class="admin-layout">
+    <div id="admin-sidebar"></div>
+
+    <div class="admin-content">
+        <div id="admin-topbar"></div>
+
+        <main class="admin-main">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <a href="/admin/reports.html" class="text-decoration-none text-muted-custom d-inline-block">
+                    <i class="bi bi-arrow-left me-1"></i>返回列表
+                </a>
+                <div class="d-flex gap-2">
+                    <button type="submit" form="reportForm" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i>
+                        <span class="save-btn-text">儲存</span>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary delete-report-btn" style="display:none;">
+                        <i class="bi bi-trash me-1"></i>刪除
+                    </button>
+                </div>
+            </div>
+
+            <form id="reportForm">
+                <div class="row g-3">
+                    <!-- 左：主要編輯區 -->
+                    <div class="col-lg-8">
+                        <div class="data-card mb-3">
+                            <div class="card-header">
+                                <h3><i class="bi bi-info-circle me-2"></i>基本資訊</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">系統 <span class="text-danger">*</span></label>
+                                        <select class="form-select" id="systemId" required></select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">週次 <span class="text-danger">*</span></label>
+                                        <input type="number" class="form-control" id="weekNo" min="1" required>
+                                    </div>
+                                    <div class="col-md-8">
+                                        <label class="form-label fw-semibold">名稱 <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="meetingName" required
+                                               placeholder="例：SAP 專案啟動會議">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">日期/時間 <span class="text-danger">*</span></label>
+                                        <input type="datetime-local" class="form-control" id="meetingDate" required>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold">參與人員</label>
+                                        <input type="text" class="form-control" id="participantsInput"
+                                               placeholder="以逗號分隔：王經理, 李專員, 張顧問">
+                                        <small class="text-muted-custom">按 Enter 或逗號會自動分隔</small>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold">摘要</label>
+                                        <textarea class="form-control" id="summary" rows="2"
+                                                  placeholder="一句話簡述本次週報重點"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右：狀態 / 標籤 -->
+                    <div class="col-lg-4">
+                        <div class="data-card mb-3">
+                            <div class="card-header">
+                                <h3><i class="bi bi-gear me-2"></i>發布設定</h3>
+                            </div>
+                            <div class="card-body">
+                                <label class="form-label fw-semibold">狀態</label>
+                                <select class="form-select mb-3" id="statusSel">
+                                    <option value="draft">草稿</option>
+                                    <option value="published">已發布</option>
+                                </select>
+
+                                <label class="form-label fw-semibold">標籤</label>
+                                <div id="tagPicker" class="mb-3" style="max-height:200px;overflow-y:auto;">
+                                    <div class="text-muted-custom">載入中...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 附件 (全寬，符合整體畫面) -->
+                    <div class="col-12">
+                        <div class="data-card mb-3" id="attachmentSection"
+                             style="border-left:4px solid var(--color-primary);">
+                            <div class="card-header">
+                                <h3><i class="bi bi-paperclip me-2" style="color:var(--color-primary);"></i>附件</h3>
+                                <span class="text-muted-custom" style="font-size:0.85rem;">
+                                    PDF · Word · PPT · 圖片 · 單檔 ≤ 50MB
+                                </span>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-2 align-items-center mb-2">
+                                    <div class="col">
+                                        <input type="file" class="form-control" id="attachmentFiles" multiple
+                                               accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.gif">
+                                    </div>
+                                    <div class="col-auto">
+                                        <!-- 編輯模式：立即上傳 -->
+                                        <button type="button" class="btn btn-primary" id="uploadBtn"
+                                                onclick="uploadAttachments()" style="display:none;">
+                                            <i class="bi bi-cloud-upload me-1"></i>立即上傳
+                                        </button>
+                                        <!-- 新增模式：儲存時一併上傳 -->
+                                        <span id="pendingHint" class="text-muted-custom" style="font-size:0.85rem;">
+                                            <i class="bi bi-arrow-right-circle me-1"></i>選檔後按右側「儲存」時會一併上傳
+                                        </span>
+                                    </div>
+                                </div>
+                                <div id="uploadStatus" class="text-muted-custom mb-2" style="font-size:0.85rem; min-height:1em;"></div>
+                                <div id="attachmentList"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 報告內容 (全寬，符合整體畫面) -->
+                    <div class="col-12">
+                        <div class="data-card">
+                            <div class="card-header">
+                                <h3><i class="bi bi-markdown me-2"></i>報告內容 (Markdown)</h3>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <button type="button" class="btn btn-outline-primary btn-sm"
+                                            id="insertHtmlBlockBtn">
+                                        <i class="bi bi-code me-1"></i>插入 HTML 區塊
+                                    </button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm"
+                                            data-bs-toggle="modal" data-bs-target="#markmapModal">
+                                        <i class="bi bi-diagram-3 me-1"></i>插入心智圖
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <textarea id="contentMarkdown"></textarea>
+                                <details class="mt-3">
+                                    <summary class="text-muted-custom" style="cursor:pointer; font-size:0.9rem;">
+                                        <i class="bi bi-info-circle me-1"></i>Markdown 支援哪些進階區塊？
+                                    </summary>
+                                    <div class="mt-2">
+                                        <div class="mb-3">
+                                            <strong style="font-size:0.9rem;">🧩 HTML 區塊支援：</strong>
+                                            <div class="mt-2" style="font-size:0.85rem; line-height:1.8;">
+                                                <p>使用 <code style="background:var(--color-bg); padding:2px 4px;">```html ... ```</code> 插入標準 HTML 內容</p>
+                                                <details class="mb-3">
+                                                    <summary class="fw-semibold text-primary" style="cursor:pointer; font-size:0.9rem;">
+                                                        📋 HTML 文檔樣板
+                                                    </summary>
+                                                    <div class="p-2 mt-1" style="background:var(--color-bg); border-radius:4px; font-family:monospace; font-size:0.8rem; white-space:pre-wrap; overflow-x:auto;">```html
+&lt;!DOCTYPE html&gt;
+&lt;html lang="zh-TW"&gt;
+
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+    &lt;meta name="fpns-summary" content="頁面內容摘要"&gt;
+
+    &lt;title&gt;頁面標題&lt;/title&gt;
+&lt;/head&gt;
+
+&lt;body&gt;
+    &lt;h1&gt;Hello World&lt;/h1&gt;
+&lt;/body&gt;
+
+&lt;/html&gt;
+```</div>
+                                                </details>
+                                                <div style="font-size:0.85rem; background:var(--color-bg); padding:8px; border-radius:4px; border-left:3px solid var(--color-warning);">
+                                                    <strong>⚠️ 重要事項：</strong><br>
+                                                    • 支援完整 HTML 文檔，包括 &lt;!DOCTYPE&gt;、&lt;head&gt;、&lt;body&gt; 等<br>
+                                                    • 所有 HTML 代碼必須符合 W3C 標準格式<br>
+                                                    • 支援樣式：&lt;style&gt; 標籤 和 style 屬性<br>
+                                                    • 支援的標籤：&lt;p&gt;、&lt;div&gt;、&lt;table&gt;、&lt;section&gt;、&lt;h1-6&gt; 等內容標籤<br>
+                                                    • 禁止標籤：&lt;script&gt;、event handlers (onclick 等)<br>
+                                                    • 系統會自動驗證 HTML 格式，不符合者會顯示錯誤提示
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <strong style="font-size:0.9rem;">📊 Chart.js 圖表支援類型：</strong>
+                                            <div class="mt-2" style="font-size:0.85rem; line-height:1.8;">
+                                                <span class="badge bg-primary">Bar</span> 柱狀圖 |
+                                                <span class="badge bg-info">Line</span> 折線圖 |
+                                                <span class="badge bg-success">Pie</span> 圓餅圖 |<br>
+                                                <span class="badge bg-warning">Doughnut</span> 圓環圖 |
+                                                <span class="badge bg-danger">Radar</span> 雷達圖 |
+                                                <span class="badge bg-secondary">Bubble</span> 氣泡圖 |<br>
+                                                <span class="badge bg-dark">Scatter</span> 散點圖 |
+                                                <span class="badge bg-muted">Mixed</span> 混合圖
+                                            </div>
+                                        </div>
+
+                                        <details class="mb-3">
+                                            <summary class="fw-semibold text-primary" style="cursor:pointer; font-size:0.9rem;">
+                                                📊 柱狀圖 (Bar Chart) - 比較數值
+                                            </summary>
+                                            <div class="p-2 mt-1" style="background:var(--color-bg); border-radius:4px; font-family:monospace; font-size:0.8rem; white-space:pre-wrap; overflow-x:auto;">```chart
+{
+  "type": "bar",
+  "data": {
+    "labels": ["Q1","Q2","Q3","Q4"],
+    "datasets": [{"label":"營收","data":[10,20,15,25],"backgroundColor":"#3B82F6"}]
+  }
+}
+```</div>
+                                        </details>
+
+                                        <details class="mb-3">
+                                            <summary class="fw-semibold text-primary" style="cursor:pointer; font-size:0.9rem;">
+                                                📉 折線圖 (Line Chart) - 趨勢展示
+                                            </summary>
+                                            <div class="p-2 mt-1" style="background:var(--color-bg); border-radius:4px; font-family:monospace; font-size:0.8rem; white-space:pre-wrap; overflow-x:auto;">```chart
+{
+  "type": "line",
+  "data": {
+    "labels": ["1月","2月","3月","4月"],
+    "datasets": [{"label":"訪客","data":[65,59,80,81],"borderColor":"#3B82F6","fill":false}]
+  }
+}
+```</div>
+                                        </details>
+
+                                        <details class="mb-3">
+                                            <summary class="fw-semibold text-primary" style="cursor:pointer; font-size:0.9rem;">
+                                                🥧 圓餅圖 (Pie Chart) - 佔比分布
+                                            </summary>
+                                            <div class="p-2 mt-1" style="background:var(--color-bg); border-radius:4px; font-family:monospace; font-size:0.8rem; white-space:pre-wrap; overflow-x:auto;">```chart
+{
+  "type": "pie",
+  "data": {
+    "labels": ["Chrome","Firefox","Safari"],
+    "datasets": [{"data":[45,25,30],"backgroundColor":["#3B82F6","#F59E0B","#10B981"]}]
+  }
+}
+```</div>
+                                        </details>
+
+                                        <details class="mb-3">
+                                            <summary class="fw-semibold text-primary" style="cursor:pointer; font-size:0.9rem;">
+                                                🔍 更多圖表類型
+                                            </summary>
+                                            <div class="mt-2" style="font-size:0.85rem;">
+                                                <p>支援 Doughnut (圓環)、Radar (雷達)、Bubble (氣泡)、Scatter (散點)、Mixed (混合) 等圖表。</p>
+                                                <p style="margin-bottom:0.5rem;"><strong>詳細文檔：</strong>
+                                                <a href="https://github.com/chartjs/Chart.js" target="_blank" style="color:#0066cc;">Chart.js 官方文檔</a>
+                                                </p>
+                                                <p style="margin-bottom:0;">提示：修改 type、labels、data 三個部分就能調整圖表！</p>
+                                            </div>
+                                        </details>
+
+                                        <div class="my-3 text-muted-custom" style="font-size:0.85rem; border-top:1px solid var(--color-border); padding-top:12px;">
+                                            <strong>🧠 心智圖 (Markmap)</strong>：使用上方「插入心智圖」按鈕自動產生
+                                            <code style="background:var(--color-bg); padding:2px 4px;">```markmap ... ```</code> 區塊
+                                        </div>
+                                    </div>
+                                </details>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <div class="d-flex gap-2 mt-3">
+                <button type="submit" form="reportForm" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i>
+                    <span class="save-btn-text">儲存</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary delete-report-btn" style="display:none;">
+                    <i class="bi bi-trash me-1"></i>刪除
+                </button>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 刪除確認 Modal -->
+<div class="modal fade" id="deleteReportModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger me-2"></i>確認刪除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                確定要刪除這篇週報嗎？<br>
+                <span class="text-danger">此操作無法復原，包含附件與心智圖也會一併刪除。</span>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteReportBtn">確認刪除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Markmap 插入 Modal -->
+<div class="modal fade" id="markmapModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-diagram-3 me-2"></i>插入心智圖 (Markmap)
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info mb-3" style="font-size:0.9rem;">
+                    <i class="bi bi-info-circle me-1"></i>
+                    到 <a href="https://markmap.js.org/repl" target="_blank" rel="noopener">markmap.js.org/repl</a>
+                    編輯心智圖 → 點右上角「Export」下載 HTML → 用文字編輯器打開複製全文 → 貼到下方
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <label class="form-label fw-semibold">
+                            <i class="bi bi-code-slash me-1"></i>HTML 原始碼
+                        </label>
+                        <textarea id="markmapInput" class="form-control" rows="18"
+                                  placeholder="<!DOCTYPE html>&#10;<html>&#10;  <head>...</head>&#10;  ..."
+                                  style="font-family:monospace; font-size:0.8rem;"></textarea>
+                    </div>
+                    <div class="col-lg-6">
+                        <label class="form-label fw-semibold">
+                            <i class="bi bi-eye me-1"></i>即時預覽
+                        </label>
+                        <iframe id="markmapModalPreview" sandbox="allow-scripts allow-same-origin"
+                                style="border:1px solid var(--color-border); border-radius:6px; width:100%; height:450px; background:white;"></iframe>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="insertMarkmapToMarkdown()">
+                    <i class="bi bi-plus-circle me-1"></i>插入到內容
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.9/dist/purify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/core.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/javascript.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/python.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/sql.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/bash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/json.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5.5.1/github-markdown-light.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css">
+<link rel="stylesheet" href="/assets/css/frontend.css">
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/admin/common.js"></script>
+<script src="/assets/js/markdown-render.js"></script>
+
+<script>
+    let easyMDE = null;
+    let editingId = null;
+    let allTags = [];
+    let selectedTagIds = new Set();
+
+    // URL 有 id → 編輯模式
+    const url = new URLSearchParams(window.location.search);
+    editingId = url.get("id") ? parseInt(url.get("id")) : null;
+
+    document.addEventListener("admin:ready", async () => {
+        initEditor();
+        await Promise.all([loadSystems(), loadTags()]);
+
+        if (editingId) {
+            document.querySelectorAll(".save-btn-text").forEach(el => el.textContent = "更新");
+            document.querySelectorAll(".delete-report-btn").forEach(el => el.style.display = "inline-block");
+            await loadReport(editingId);
+        } else {
+            // 預設會議時間 = 現在
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById("meetingDate").value = now.toISOString().slice(0, 16);
+            // 新增模式：自動帶入預設系統的下一週次
+            await autofillNextWeek();
+            // 新增模式：附件列表顯示「尚未選擇檔案」
+            renderPendingList();
+        }
+    });
+
+    function initEditor() {
+        easyMDE = new EasyMDE({
+            element: document.getElementById("contentMarkdown"),
+            spellChecker: false,
+            autofocus: false,
+            placeholder: "在此撰寫報告內容 (Markdown)...",
+            toolbar: [
+                "bold", "italic", "heading", "|",
+                "quote", "unordered-list", "ordered-list", "|",
+                "link", "image", "code", "table", "|",
+                {
+                    name: "forecolor",
+                    action: (editor) => toggleStylePopup(editor, "color"),
+                    className: "bi bi-palette",
+                    title: "文字顏色",
+                },
+                {
+                    name: "fontsize",
+                    action: (editor) => toggleStylePopup(editor, "fontsize"),
+                    className: "bi bi-type",
+                    title: "字型大小",
+                },
+                "|",
+                "preview", "side-by-side", "fullscreen", "|",
+                "guide",
+            ],
+            status: ["lines", "words", "cursor"],
+            renderingConfig: {
+                singleLineBreaks: false,
+                codeSyntaxHighlighting: true,
+            },
+            // 客製 preview render：走專案共用 renderMarkdown，支援 ```markmap / ```chart / ```html
+            previewRender: function (plainText, previewEl) {
+                setTimeout(() => {
+                    if (typeof window.renderMarkdown === "function") {
+                        window.renderMarkdown(previewEl, plainText, { hideHtmlBlockHeader: true });
+                    } else {
+                        previewEl.innerHTML = marked.parse(plainText);
+                    }
+                }, 0);
+                return '<div class="text-muted-custom py-2">渲染中...</div>';
+            },
+        });
+
+        // 插入 HTML 區塊按鈕
+        document.getElementById("insertHtmlBlockBtn").addEventListener("click", () => {
+            const template = `\n\`\`\`html\n<!DOCTYPE html>\n<html lang="zh-TW">\n\n<head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n <title>頁面標題</title>\n</head>\n\n<body>\n    <h1>Hello World</h1>\n</body>\n\n</html>\n\`\`\`\n`;
+            const cm = easyMDE.codemirror;
+            cm.replaceSelection(template);
+            cm.focus();
+            toast("已插入 HTML 文檔樣板，請編輯內容", "info");
+        });
+    }
+
+    // ============ Markdown 編輯器：文字顏色 / 字型大小 ============
+    const STYLE_COLORS = ["#333333", "#2563EB", "#16A34A", "#EA580C", "#EF4444", "#9333EA", "#D1D5DB"];
+    const STYLE_FONT_SIZES = [12, 14, 16, 18, 20, 24, 28, 32];
+    let activeStylePopup = null;
+
+    function applyInlineStyle(editor, cssText) {
+        const cm = editor.codemirror;
+        if (cm.somethingSelected()) {
+            const text = cm.getSelection();
+            cm.replaceSelection(`<span style="${cssText}">${text}</span>`);
+        } else {
+            const cursor = cm.getCursor();
+            const openTag = `<span style="${cssText}">`;
+            const placeholder = "文字";
+            cm.replaceRange(`${openTag}${placeholder}</span>`, cursor);
+            cm.setSelection(
+                { line: cursor.line, ch: cursor.ch + openTag.length },
+                { line: cursor.line, ch: cursor.ch + openTag.length + placeholder.length }
+            );
+        }
+        cm.focus();
+    }
+
+    function closeStylePopup() {
+        if (activeStylePopup) {
+            activeStylePopup.remove();
+            activeStylePopup = null;
+            document.removeEventListener("mousedown", onStylePopupOutsideClick, true);
+        }
+    }
+
+    function onStylePopupOutsideClick(e) {
+        if (activeStylePopup && !activeStylePopup.contains(e.target)) closeStylePopup();
+    }
+
+    function toggleStylePopup(editor, kind) {
+        const btn = editor.toolbarElements[kind === "color" ? "forecolor" : "fontsize"];
+        if (activeStylePopup) {
+            const wasSameButton = activeStylePopup.dataset.forBtn === kind;
+            closeStylePopup();
+            if (wasSameButton) return;
+        }
+
+        const popup = document.createElement("div");
+        popup.className = "style-popup";
+        popup.dataset.forBtn = kind;
+
+        if (kind === "color") {
+            popup.innerHTML = `
+                <div class="style-popup-swatches">
+                    ${STYLE_COLORS.map(c => `<button type="button" class="style-swatch" style="background:${c}" data-color="${c}" title="${c}"></button>`).join("")}
+                </div>
+                <label class="style-popup-custom">
+                    自訂 <input type="color" value="#333333">
+                </label>`;
+            popup.querySelectorAll(".style-swatch").forEach(sw => {
+                sw.addEventListener("click", () => {
+                    applyInlineStyle(editor, `color:${sw.dataset.color}`);
+                    closeStylePopup();
+                });
+            });
+            popup.querySelector('input[type="color"]').addEventListener("input", (e) => {
+                applyInlineStyle(editor, `color:${e.target.value}`);
+                closeStylePopup();
+            });
+        } else {
+            popup.innerHTML = `
+                <div class="style-popup-sizes">
+                    ${STYLE_FONT_SIZES.map(s => `<button type="button" class="style-size-option" data-size="${s}" style="font-size:${Math.min(s, 20)}px">${s}px</button>`).join("")}
+                </div>`;
+            popup.querySelectorAll(".style-size-option").forEach(opt => {
+                opt.addEventListener("click", () => {
+                    applyInlineStyle(editor, `font-size:${opt.dataset.size}px`);
+                    closeStylePopup();
+                });
+            });
+        }
+
+        document.body.appendChild(popup);
+        const rect = btn.getBoundingClientRect();
+        popup.style.top = `${rect.bottom + window.scrollY + 4}px`;
+        popup.style.left = `${rect.left + window.scrollX}px`;
+        activeStylePopup = popup;
+
+        setTimeout(() => document.addEventListener("mousedown", onStylePopupOutsideClick, true), 0);
+    }
+
+    async function loadSystems() {
+        const systems = await api.getSystems();
+        const sel = document.getElementById("systemId");
+        sel.innerHTML = systems.map(s =>
+            `<option value="${s.id}">${s.name}</option>`
+        ).join("");
+
+        // 新增模式才綁定 change 自動帶入週次
+        if (!editingId) {
+            sel.addEventListener("change", autofillNextWeek);
+        }
+    }
+
+    /** 依所選系統帶入下一週次 (僅新增模式) */
+    async function autofillNextWeek() {
+        if (editingId) return;
+        const systemId = document.getElementById("systemId").value;
+        if (!systemId) return;
+        try {
+            const res = await api.adminNextWeek(systemId);
+            document.getElementById("weekNo").value = res.next_week;
+        } catch (err) {
+            console.warn("取得下一週次失敗", err);
+        }
+    }
+
+    async function loadTags() {
+        allTags = await api.getTags();
+        renderTagPicker();
+    }
+
+    function renderTagPicker() {
+        const picker = document.getElementById("tagPicker");
+        if (!allTags.length) {
+            picker.innerHTML = `<div class="text-muted-custom">
+                尚無標籤，請至<a href="/admin/tags.html">標籤管理</a>建立
+            </div>`;
+            return;
+        }
+        picker.innerHTML = allTags.map(t => `
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" value="${t.id}"
+                       id="tag-${t.id}"
+                       ${selectedTagIds.has(t.id) ? 'checked' : ''}
+                       onchange="toggleTag(${t.id})">
+                <label class="form-check-label d-flex align-items-center gap-2" for="tag-${t.id}">
+                    <span class="tag-chip" style="background:${t.color}">${t.name}</span>
+                </label>
+            </div>
+        `).join("");
+    }
+
+    window.toggleTag = function (id) {
+        if (selectedTagIds.has(id)) selectedTagIds.delete(id);
+        else selectedTagIds.add(id);
+    };
+
+    async function loadReport(id) {
+        try {
+            const r = await api.adminGetReport(id);
+            document.getElementById("systemId").value = r.system_id;
+            document.getElementById("weekNo").value = r.week_no;
+            document.getElementById("meetingName").value = r.meeting_name;
+            document.getElementById("statusSel").value = r.status;
+            document.getElementById("summary").value = r.summary || "";
+
+            const md = new Date(r.meeting_date);
+            md.setMinutes(md.getMinutes() - md.getTimezoneOffset());
+            document.getElementById("meetingDate").value = md.toISOString().slice(0, 16);
+
+            // participants (JSON array)
+            try {
+                const arr = JSON.parse(r.participants || "[]");
+                document.getElementById("participantsInput").value = arr.join(", ");
+            } catch {
+                document.getElementById("participantsInput").value = r.participants || "";
+            }
+
+            easyMDE.value(r.content_markdown || "");
+            selectedTagIds = new Set(r.tags.map(t => t.id));
+            renderTagPicker();
+
+            // 編輯模式：顯示立即上傳按鈕、隱藏暫存提示
+            document.getElementById("uploadBtn").style.display = "block";
+            document.getElementById("pendingHint").style.display = "none";
+            await loadAttachments();
+        } catch (err) {
+            toast("讀取週報失敗: " + err.message, "error");
+        }
+    }
+
+    // ============ 附件 ============
+    let pendingFiles = [];  // 新增模式的待上傳檔案暫存
+
+    // file input 監聽：新增模式暫存，編輯模式待 uploadBtn 點擊
+    document.addEventListener("DOMContentLoaded", () => {
+        const input = document.getElementById("attachmentFiles");
+        if (input) {
+            input.addEventListener("change", (e) => {
+                if (editingId) return;  // 編輯模式不暫存
+                pendingFiles = [...e.target.files];
+                renderPendingList();
+            });
+        }
+    });
+
+    function renderPendingList() {
+        const box = document.getElementById("attachmentList");
+        if (!pendingFiles.length) {
+            box.innerHTML = `<div class="text-muted-custom text-center py-3" style="font-size:0.9rem;">尚未選擇檔案</div>`;
+            return;
+        }
+        box.innerHTML = pendingFiles.map((f, i) => `
+            <div class="d-flex align-items-center gap-2 py-2 border-bottom" style="border-color:var(--color-border)!important;">
+                <i class="bi bi-file-earmark-arrow-up" style="font-size:1.5rem; color:var(--color-secondary); flex-shrink:0;"></i>
+                <div class="flex-grow-1" style="min-width:0;">
+                    <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                        ${escapeHtml(f.name)}
+                    </div>
+                    <div style="font-size:0.75rem;">
+                        <span class="badge" style="background:var(--color-secondary); color:white;">待上傳</span>
+                        <span class="text-muted-custom ms-1">${formatSize(f.size)}</span>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-icon danger" title="移除"
+                        onclick="removePending(${i})" style="flex-shrink:0;">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        `).join("");
+    }
+
+    window.removePending = function (i) {
+        pendingFiles.splice(i, 1);
+        // 清空 input value 讓下次選檔可以重新觸發 change
+        document.getElementById("attachmentFiles").value = "";
+        renderPendingList();
+    };
+
+    async function loadAttachments() {
+        try {
+            const r = await api.adminGetReport(editingId);
+            renderAttachmentList(r.attachments || []);
+        } catch (err) {
+            console.warn("附件載入失敗", err);
+        }
+    }
+
+    function renderAttachmentList(items) {
+        const box = document.getElementById("attachmentList");
+        if (!items.length) {
+            box.innerHTML = `<div class="text-muted-custom text-center py-3" style="font-size:0.9rem;">尚無附件</div>`;
+            return;
+        }
+        box.innerHTML = items.map(a => `
+            <div class="d-flex align-items-center gap-2 py-2 border-bottom" style="border-color:var(--color-border)!important;">
+                <i class="bi ${fileIconClass(a.file_type)}" style="font-size:1.5rem; color:${fileIconColor(a.file_type)}; flex-shrink:0;"></i>
+                <div class="flex-grow-1" style="min-width:0;">
+                    <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                        ${escapeHtml(a.file_name)}
+                    </div>
+                    <div class="text-muted-custom" style="font-size:0.75rem;">
+                        ${(a.file_type || '').toUpperCase()} · ${formatSize(a.file_size)}
+                    </div>
+                </div>
+                <a href="${a.url}" class="btn btn-icon" title="下載" download style="flex-shrink:0;">
+                    <i class="bi bi-download"></i>
+                </a>
+                <button type="button" class="btn btn-icon danger" title="刪除"
+                        onclick="deleteAttachment(${a.id})" style="flex-shrink:0;">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+        `).join("");
+    }
+
+    window.uploadAttachments = async function () {
+        const input = document.getElementById("attachmentFiles");
+        const files = input.files;
+        if (!files.length) {
+            toast("請先選擇檔案", "warning");
+            return;
+        }
+        const status = document.getElementById("uploadStatus");
+        status.textContent = `上傳中 (0/${files.length})...`;
+        try {
+            const result = await api.adminUploadAttachments(editingId, files);
+            status.textContent = "";
+            input.value = "";
+            const successCount = result ? result.length : files.length;
+            toast(`已上傳 ${successCount} 個檔案`, "success");
+            await loadAttachments();
+        } catch (err) {
+            status.textContent = "";
+            console.error("上傳錯誤詳情:", err);
+            toast(`上傳失敗: ${err.detail || err.message}`, "error");
+        }
+    };
+
+    window.deleteAttachment = async function (id) {
+        if (!confirm("確定刪除此附件？")) return;
+        try {
+            await api.adminDeleteAttachment(id);
+            toast("已刪除", "success");
+            await loadAttachments();
+        } catch (err) {
+            toast("刪除失敗: " + err.message, "error");
+        }
+    };
+
+    function fileIconClass(t) {
+        return { pdf:"bi-file-earmark-pdf", word:"bi-file-earmark-word",
+                 ppt:"bi-file-earmark-slides", image:"bi-file-earmark-image" }[t] || "bi-file-earmark";
+    }
+    function fileIconColor(t) {
+        return { pdf:"#C74634", word:"#3B82F6", ppt:"#F59E0B", image:"#22C55E" }[t] || "#475569";
+    }
+    function formatSize(b) {
+        if (!b) return "-";
+        if (b < 1024) return b + " B";
+        if (b < 1048576) return (b/1024).toFixed(1) + " KB";
+        return (b/1048576).toFixed(1) + " MB";
+    }
+    function escapeHtml(s) {
+        return String(s || "").replace(/[&<>"']/g, c => ({
+            "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+        }[c]));
+    }
+
+    // ============ Markmap 插入到 Markdown ============
+    // Modal 內即時預覽
+    (function () {
+        let markmapDebounce = null;
+        const input = document.getElementById("markmapInput");
+        if (!input) return;
+        input.addEventListener("input", (e) => {
+            clearTimeout(markmapDebounce);
+            markmapDebounce = setTimeout(() => {
+                const v = e.target.value.trim();
+                if (v.startsWith("<")) {
+                    document.getElementById("markmapModalPreview").srcdoc = v;
+                }
+            }, 400);
+        });
+    })();
+
+    window.insertMarkmapToMarkdown = function () {
+        const html = document.getElementById("markmapInput").value.trim();
+        if (!html) {
+            toast("請貼上 HTML 原始碼", "warning");
+            return;
+        }
+        if (!html.startsWith("<")) {
+            toast("內容不像是 HTML，請確認", "warning");
+            return;
+        }
+
+        // 用 markmap fence 包起來，插入到 EasyMDE 當前游標位置
+        const block = "\n\n```markmap\n" + html + "\n```\n\n";
+        const cm = easyMDE.codemirror;
+        cm.replaceSelection(block);
+        cm.focus();
+
+        // 清空並關閉 modal
+        document.getElementById("markmapInput").value = "";
+        document.getElementById("markmapModalPreview").srcdoc = "";
+        bootstrap.Modal.getInstance(document.getElementById("markmapModal")).hide();
+
+        toast("已插入心智圖到內容中，儲存後即可看到動態預覽", "success");
+    };
+
+    document.getElementById("reportForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const participantsRaw = document.getElementById("participantsInput").value.trim();
+        const participants = participantsRaw
+            ? JSON.stringify(participantsRaw.split(/[,，]/).map(s => s.trim()).filter(Boolean))
+            : null;
+
+        const data = {
+            system_id: parseInt(document.getElementById("systemId").value),
+            week_no: parseInt(document.getElementById("weekNo").value),
+            meeting_name: document.getElementById("meetingName").value.trim(),
+            meeting_date: new Date(document.getElementById("meetingDate").value).toISOString(),
+            participants: participants,
+            summary: document.getElementById("summary").value.trim(),
+            content_markdown: easyMDE.value(),
+            status: document.getElementById("statusSel").value,
+            tag_ids: [...selectedTagIds],
+        };
+
+        try {
+            let saved;
+            if (editingId) {
+                saved = await api.adminUpdateReport(editingId, data);
+                toast("已更新", "success");
+            } else {
+                saved = await api.adminCreateReport(data);
+                // 若有暫存檔案，用新 report id 一併上傳
+                if (pendingFiles.length) {
+                    try {
+                        await api.adminUploadAttachments(saved.id, pendingFiles);
+                        toast(`已建立週報並上傳 ${pendingFiles.length} 個附件`, "success");
+                    } catch (uErr) {
+                        toast(`週報已建立，但附件上傳失敗: ${uErr.detail || uErr.message}`, "warning");
+                    }
+                } else {
+                    toast("已建立", "success");
+                }
+                setTimeout(() => {
+                    window.location.href = `/admin/report-editor.html?id=${saved.id}`;
+                }, 800);
+            }
+        } catch (err) {
+            toast("儲存失敗: " + err.message, "error");
+        }
+    });
+
+    const deleteReportModal = new bootstrap.Modal(document.getElementById("deleteReportModal"));
+
+    document.querySelectorAll(".delete-report-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            deleteReportModal.show();
+        });
+    });
+
+    document.getElementById("confirmDeleteReportBtn").addEventListener("click", async () => {
+        try {
+            await api.adminDeleteReport(editingId);
+            deleteReportModal.hide();
+            toast("已刪除", "success");
+            setTimeout(() => window.location.href = "/admin/reports.html", 500);
+        } catch (err) {
+            toast("刪除失敗: " + err.message, "error");
+        }
+    });
+</script>
+</body>
+</html>

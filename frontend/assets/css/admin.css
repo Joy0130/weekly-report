@@ -1,0 +1,619 @@
+/* ==========================================================================
+   後台專用樣式 (無漸層版)
+   ========================================================================== */
+:root {
+    --admin-bg: #F1F5F9;
+    --admin-sidebar-bg: #0F172A;
+    --admin-sidebar-hover: #1E293B;
+    --admin-sidebar-active: var(--color-primary);
+    --admin-sidebar-text: #CBD5E1;
+    --admin-sidebar-text-active: #FFFFFF;
+    --admin-topbar-bg: #FFFFFF;
+    --admin-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+body.admin {
+    background: var(--admin-bg);
+    min-height: 100vh;
+}
+
+/* ============ 登入頁 (純色背景) ============ */
+.login-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-bg);
+    padding: 1rem;
+    position: relative;
+}
+
+/* 裝飾點陣圖 (非漸層) */
+.login-wrapper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        radial-gradient(circle at 20% 30%, rgba(59, 130, 246, 0.06) 2px, transparent 2px),
+        radial-gradient(circle at 80% 70%, rgba(6, 182, 212, 0.06) 2px, transparent 2px);
+    background-size: 40px 40px;
+    pointer-events: none;
+}
+
+.login-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    padding: 3rem 2.5rem;
+    box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.1);
+    max-width: 440px;
+    width: 100%;
+    position: relative;
+    z-index: 1;
+}
+
+.login-logo {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    background: var(--color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 2rem;
+    margin: 0 auto 1.5rem;
+}
+
+.login-card h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 0.5rem;
+    color: var(--color-text);
+}
+
+.login-card .subtitle {
+    text-align: center;
+    color: var(--color-text-muted);
+    margin-bottom: 2rem;
+    font-size: 0.9rem;
+}
+
+/* ============ Sidebar + Layout ============ */
+.admin-layout {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    min-height: 100vh;
+    transition: grid-template-columns 0.2s ease;
+}
+
+body.sidebar-collapsed .admin-layout {
+    grid-template-columns: 72px 1fr;
+}
+
+.admin-sidebar {
+    background: var(--admin-sidebar-bg);
+    color: var(--admin-sidebar-text);
+    padding: 1.5rem 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+}
+
+.sidebar-toggle-btn {
+    position: absolute;
+    top: 1.6rem;
+    right: -12px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--admin-sidebar-hover);
+    color: white;
+    border: 2px solid var(--admin-sidebar-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.65rem;
+    z-index: 10;
+    padding: 0;
+    transition: background 0.15s ease, transform 0.2s ease;
+}
+
+.sidebar-toggle-btn:hover {
+    background: var(--color-primary);
+}
+
+body.sidebar-collapsed .admin-layout .sidebar-toggle-btn i {
+    transform: rotate(180deg);
+}
+
+/* ---- 收合狀態：只留圖示 ---- */
+body.sidebar-collapsed .admin-layout .admin-sidebar .sidebar-brand {
+    justify-content: center;
+    padding: 0 0 1.5rem;
+}
+
+body.sidebar-collapsed .admin-layout .admin-sidebar .sidebar-brand span:not(.brand-icon),
+body.sidebar-collapsed .admin-layout .admin-sidebar .nav-section,
+body.sidebar-collapsed .admin-layout .admin-sidebar .nav-item-link span {
+    display: none;
+}
+
+body.sidebar-collapsed .admin-layout .admin-sidebar .nav-item-link {
+    justify-content: center;
+    padding: 0.7rem 0;
+}
+
+.admin-sidebar .sidebar-brand {
+    padding: 0 1.5rem 1.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: white;
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-decoration: none;
+}
+
+.admin-sidebar .sidebar-brand .brand-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--color-primary);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+}
+
+.admin-sidebar .nav-section {
+    padding: 0.75rem 1.5rem 0.25rem;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: #64748B;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+}
+
+.admin-sidebar .nav-item-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 1.5rem;
+    color: var(--admin-sidebar-text);
+    text-decoration: none;
+    font-size: 0.95rem;
+    transition: all 0.15s ease;
+    border-left: 3px solid transparent;
+}
+
+.admin-sidebar .nav-item-link:hover {
+    background: var(--admin-sidebar-hover);
+    color: white;
+}
+
+.admin-sidebar .nav-item-link.active {
+    background: var(--admin-sidebar-hover);
+    color: white;
+    border-left-color: var(--admin-sidebar-active);
+}
+
+.admin-sidebar .nav-item-link i {
+    font-size: 1.1rem;
+    width: 24px;
+    text-align: center;
+}
+
+/* ============ Content Area ============ */
+.admin-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+.admin-topbar {
+    background: var(--admin-topbar-bg);
+    border-bottom: 1px solid var(--color-border);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.admin-topbar .page-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0;
+    color: var(--color-text);
+}
+
+.admin-topbar .user-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.logout-countdown {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    background: var(--color-bg);
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid var(--color-border);
+}
+
+.logout-countdown-warning {
+    background: rgba(199, 70, 52, 0.08);
+    color: var(--color-danger);
+    border-color: var(--color-danger);
+}
+
+.admin-topbar .user-avatar {
+    width: 36px;
+    height: 36px;
+    background: var(--color-primary);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+}
+
+.admin-main {
+    padding: 2rem;
+    flex: 1;
+}
+
+/* ============ Stat Cards ============ */
+.stat-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: var(--admin-card-shadow);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    cursor: pointer;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    border-color: var(--color-primary);
+    color: inherit;
+}
+
+.stat-card .stat-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.stat-card .stat-icon.primary { background: var(--color-primary); }
+.stat-card .stat-icon.secondary { background: var(--color-secondary); }
+.stat-card .stat-icon.accent { background: var(--color-accent); }
+.stat-card .stat-icon.success { background: var(--color-success); }
+.stat-card .stat-icon.warning { background: var(--color-warning); }
+.stat-card .stat-icon.danger { background: var(--color-danger); }
+
+.stat-card .stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--color-text);
+    line-height: 1;
+}
+
+.stat-card .stat-label {
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    margin-top: 0.35rem;
+}
+
+/* ============ Data Card / Table ============ */
+.data-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    box-shadow: var(--admin-card-shadow);
+    overflow: hidden;
+}
+
+.data-card .card-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--color-surface);
+}
+
+.data-card .card-header h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.data-card .card-header .collapse-chevron {
+    color: var(--color-text-muted);
+    transition: transform 0.2s ease;
+}
+
+.data-card .card-header.collapsed .collapse-chevron {
+    transform: rotate(180deg);
+}
+
+.data-card .card-body { padding: 1.5rem; }
+.data-card .card-body.no-padding { padding: 0; overflow-x: auto; }
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    text-align: left;
+    padding: 0.85rem 1.5rem;
+    background: var(--color-bg);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+    border-bottom: 1px solid var(--color-border);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+}
+
+.data-table td {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: middle;
+    color: var(--color-text);
+    white-space: nowrap;
+}
+
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tbody tr { cursor: pointer; transition: background-color 0.15s ease; }
+.data-table tbody tr:hover td { background: var(--color-primary-soft); }
+.data-table tbody tr.row-selected td { background: var(--color-primary-soft); }
+.data-table tbody tr.row-selected { box-shadow: inset 3px 0 0 var(--color-primary); }
+
+/* Badge */
+.badge-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.badge-status.published {
+    background: rgba(34, 197, 94, 0.1);
+    color: #16A34A;
+}
+
+.badge-status.draft {
+    background: rgba(245, 158, 11, 0.12);
+    color: #B45309;
+}
+
+.tag-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    border-radius: 10px;
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 500;
+    margin-right: 0.25rem;
+}
+
+/* Action buttons */
+.btn-icon {
+    background: transparent;
+    border: 1px solid var(--color-border);
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+}
+
+.btn-icon:hover {
+    background: var(--color-bg);
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.btn-icon.danger:hover {
+    color: var(--color-danger);
+    border-color: var(--color-danger);
+    background: rgba(199, 70, 52, 0.05);
+}
+
+.btn-icon.preview:hover {
+    color: var(--color-secondary);
+    border-color: var(--color-secondary);
+    /* background: rgba(245, 158, 11, 0.08); */
+}
+
+/* EasyMDE 微調 */
+.EasyMDEContainer .CodeMirror {
+    min-height: 400px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+}
+
+.EasyMDEContainer .editor-toolbar {
+    border-radius: 8px 8px 0 0;
+    border: 1px solid var(--color-border);
+    border-bottom: none;
+}
+
+.EasyMDEContainer .editor-preview,
+.EasyMDEContainer .editor-preview-side {
+    background: var(--color-bg);
+}
+
+.EasyMDEContainer .editor-toolbar button.active,
+.EasyMDEContainer .editor-toolbar button:hover {
+    background: var(--color-primary-soft);
+    border-color: var(--color-border);
+}
+
+/* EasyMDE 的「插入表格」按鈕 class 剛好叫做 table，
+   會被 Bootstrap 的 .table（設計給 <table> 用）撞名套用 width:100%/margin-bottom，
+   導致這顆按鈕被撐成整排並換到下一行，這裡把它重設回一般工具列按鈕的樣式 */
+.EasyMDEContainer .editor-toolbar button.table {
+    width: auto;
+    min-width: 30px;
+    height: 30px;
+    margin: 0;
+    vertical-align: baseline;
+}
+
+/* Markdown 編輯器工具列：文字顏色 / 字型大小選擇彈出面板 */
+.style-popup {
+    position: absolute;
+    z-index: 2000;
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    padding: 10px;
+}
+
+.style-popup-swatches {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.style-swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid var(--color-border);
+    cursor: pointer;
+    padding: 0;
+}
+
+.style-swatch:hover {
+    transform: scale(1.12);
+}
+
+.style-popup-custom {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.style-popup-custom input[type="color"] {
+    width: 32px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.style-popup-sizes {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 90px;
+}
+
+.style-size-option {
+    background: none;
+    border: none;
+    text-align: left;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--color-text);
+}
+
+.style-size-option:hover {
+    background: var(--color-primary-soft);
+}
+
+/* 表格列右鍵選單 */
+.row-context-menu {
+    position: fixed;
+    z-index: 2000;
+    list-style: none;
+    margin: 0;
+    padding: 0.35rem;
+    min-width: 140px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.row-context-menu li {
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    color: var(--color-text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+}
+
+.row-context-menu li:hover {
+    background: var(--color-primary-soft);
+}
+
+.row-context-menu li.disabled {
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.row-context-menu li.disabled:hover {
+    background: none;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .admin-layout {
+        grid-template-columns: 1fr;
+    }
+    .admin-sidebar {
+        display: none;
+    }
+}

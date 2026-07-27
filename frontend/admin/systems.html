@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系統管理 - 後台</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16x16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link href="/assets/css/theme.css" rel="stylesheet">
+    <link href="/assets/css/admin.css" rel="stylesheet">
+</head>
+<body class="admin" data-admin-page="systems" data-page-title="系統管理">
+<script>if (localStorage.getItem("admin_sidebar_collapsed") === "1") document.body.classList.add("sidebar-collapsed");</script>
+
+<div class="admin-layout">
+    <div id="admin-sidebar"></div>
+
+    <div class="admin-content">
+        <div id="admin-topbar"></div>
+
+        <main class="admin-main">
+            <div class="row g-3">
+                <!-- 新增/編輯區 -->
+                <div class="col-12">
+                    <div class="data-card">
+                        <div class="card-header" style="cursor:pointer;" data-bs-toggle="collapse"
+                             data-bs-target="#systemFormCollapse" aria-expanded="true" aria-controls="systemFormCollapse">
+                            <h3>
+                                <i class="bi bi-plus-square me-2"></i>
+                                <span id="formTitle">新增系統</span>
+                            </h3>
+                            <i class="bi bi-chevron-up collapse-chevron"></i>
+                        </div>
+                        <div class="collapse show" id="systemFormCollapse">
+                        <div class="card-body">
+                            <form id="systemForm">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">代碼 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="systemCode" required maxlength="20"
+                                           placeholder="例：SAP">
+                                    <small class="text-muted-custom">建立後不可修改</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">名稱 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="systemName" required maxlength="100">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">描述</label>
+                                    <textarea class="form-control" id="systemDescription" rows="2" maxlength="255"></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">顏色</label>
+                                    <div class="d-flex gap-2 align-items-center">
+                                        <input type="color" class="form-control form-control-color" id="systemColor" value="#3B82F6">
+                                        <input type="text" class="form-control" id="systemColorText" value="#3B82F6" maxlength="7">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">
+                                        圖示 (
+                                        <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">Bootstrap Icon</a>
+                                        名稱)
+                                    </label>
+                                    <div class="d-flex gap-2 align-items-center">
+                                        <span class="btn-icon" id="iconPreview" style="pointer-events:none;">
+                                            <i class="bi bi-folder-fill" id="iconPreviewGlyph"></i>
+                                        </span>
+                                        <input type="text" class="form-control" id="systemIcon"
+                                               placeholder="例：bi-diagram-3-fill">
+                                    </div>
+                                    <small class="text-muted-custom">沒有上傳 Logo 圖片時，前台會顯示這個圖示</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">排序</label>
+                                    <input type="number" class="form-control" id="systemSortOrder" value="0">
+                                    <small class="text-muted-custom">數字越小排越前面</small>
+                                </div>
+
+                                <div class="mb-3 d-none" id="logoSection">
+                                    <label class="form-label fw-semibold">Logo 圖片（選填）</label>
+                                    <div class="d-flex align-items-center gap-3 mb-2" id="logoPreviewWrap">
+                                        <div class="text-muted-custom small">尚未上傳 Logo</div>
+                                    </div>
+                                    <input type="file" class="form-control" id="logoFile" accept=".jpg,.jpeg,.png,.gif,.webp">
+                                    <small class="text-muted-custom">JPG / PNG / GIF / WebP，單檔 ≤ 5MB</small>
+                                </div>
+                                <div class="mb-3 text-muted-custom small" id="logoHint">
+                                    <i class="bi bi-info-circle me-1"></i>系統建立後才能上傳 Logo 圖片
+                                </div>
+
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-check-lg me-1"></i>
+                                        <span id="submitBtnText">新增</span>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary d-none"
+                                            id="cancelEditBtn" onclick="cancelEdit()">
+                                        取消編輯
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 列表 -->
+                <div class="col-12">
+                    <div class="data-card">
+                        <div class="card-header">
+                            <h3><i class="bi bi-diagram-3 me-2"></i>系統列表</h3>
+                            <span class="text-muted-custom" id="totalCount">共 0 個</span>
+                        </div>
+                        <div class="card-body no-padding">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>圖示</th>
+                                        <th>代碼</th>
+                                        <th>名稱</th>
+                                        <th>排序</th>
+                                        <th>週報數</th>
+                                        <th>狀態</th>
+                                        <th>建立者</th>
+                                        <th>最後更新者</th>
+                                        <th style="width:100px;">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="systemsList">
+                                    <tr><td colspan="9" class="text-center py-5">載入中...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 刪除確認 Modal -->
+<div class="modal fade" id="deleteSystemModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger me-2"></i>確認刪除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                確定要刪除系統「<strong id="deleteSystemName"></strong>」嗎？
+                <div id="deleteSystemBlockWarning" class="text-danger mt-2 d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteSystemBtn">確認刪除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/admin/common.js"></script>
+
+<script>
+    let editingId = null;
+    let editingLogoUrl = null;
+    let systemsCache = [];
+
+    const codeInput = document.getElementById("systemCode");
+    const nameInput = document.getElementById("systemName");
+    const descInput = document.getElementById("systemDescription");
+    const colorInput = document.getElementById("systemColor");
+    const colorText = document.getElementById("systemColorText");
+    const iconInput = document.getElementById("systemIcon");
+    const iconPreviewGlyph = document.getElementById("iconPreviewGlyph");
+    const sortOrderInput = document.getElementById("systemSortOrder");
+    const logoFile = document.getElementById("logoFile");
+
+    colorInput.addEventListener("input", () => { colorText.value = colorInput.value; });
+    colorText.addEventListener("input", () => {
+        if (/^#[0-9A-Fa-f]{6}$/.test(colorText.value)) colorInput.value = colorText.value;
+    });
+    iconInput.addEventListener("input", () => {
+        iconPreviewGlyph.className = "bi " + (iconInput.value.trim() || "bi-folder-fill");
+    });
+
+    function renderLogoPreview(url) {
+        const wrap = document.getElementById("logoPreviewWrap");
+        if (url) {
+            wrap.innerHTML = `
+                <img src="${url}" alt="logo" style="width:64px;height:64px;object-fit:contain;background:#fff;border:1px solid var(--color-border);border-radius:8px;padding:4px;">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="removeLogoBtn">
+                    <i class="bi bi-trash me-1"></i>移除 Logo
+                </button>`;
+            document.getElementById("removeLogoBtn").addEventListener("click", removeLogo);
+        } else {
+            wrap.innerHTML = `<div class="text-muted-custom small">尚未上傳 Logo</div>`;
+        }
+    }
+
+    async function removeLogo() {
+        if (!editingId) return;
+        try {
+            await api.adminDeleteSystemLogo(editingId);
+            editingLogoUrl = null;
+            renderLogoPreview(null);
+            toast("已移除 Logo", "success");
+            loadSystems();
+        } catch (err) {
+            toast("移除失敗: " + err.message, "error");
+        }
+    }
+
+    logoFile.addEventListener("change", async () => {
+        if (!editingId || !logoFile.files.length) return;
+        try {
+            const result = await api.adminUploadSystemLogo(editingId, logoFile.files[0]);
+            editingLogoUrl = result.logo_url;
+            renderLogoPreview(editingLogoUrl);
+            toast("Logo 已上傳", "success");
+            logoFile.value = "";
+            loadSystems();
+        } catch (err) {
+            toast("上傳失敗: " + err.message, "error");
+        }
+    });
+
+    async function loadSystems() {
+        try {
+            const systems = await api.adminListSystems();
+            systemsCache = systems;
+            document.getElementById("totalCount").textContent = `共 ${systems.length} 個`;
+
+            if (!systems.length) {
+                document.getElementById("systemsList").innerHTML = `
+                    <tr><td colspan="9" class="text-center py-5 text-muted-custom">
+                        <i class="bi bi-diagram-3" style="font-size:2rem;"></i>
+                        <div class="mt-2">尚無系統</div>
+                    </td></tr>`;
+                return;
+            }
+
+            document.getElementById("systemsList").innerHTML = systems.map(s => `
+                <tr>
+                    <td>
+                        ${s.logo_url
+                            ? `<img src="${s.logo_url}" alt="${s.name}" style="width:32px;height:32px;object-fit:contain;background:#fff;border:1px solid var(--color-border);border-radius:6px;padding:2px;">`
+                            : `<span class="btn-icon" style="pointer-events:none;background:${s.color || '#3B82F6'};color:#fff;border-color:${s.color || '#3B82F6'};"><i class="bi ${s.icon || 'bi-folder-fill'}"></i></span>`
+                        }
+                    </td>
+                    <td><code>${s.code}</code></td>
+                    <td>${s.name}</td>
+                    <td>${s.sort_order}</td>
+                    <td>${s.report_count > 0
+                        ? `<span class="badge bg-secondary">${s.report_count}</span>`
+                        : '<span class="text-muted-custom">0</span>'}</td>
+                    <td>
+                        <span class="badge-status ${s.is_active ? 'published' : 'draft'}" style="cursor:pointer;"
+                              onclick="toggleSystemStatus(${s.id})" title="點擊切換狀態">
+                            <i class="bi bi-${s.is_active ? 'check-circle' : 'slash-circle'}"></i>
+                            ${s.is_active ? '啟用' : '停用'}
+                        </span>
+                    </td>
+                    <td class="text-muted-custom">${s.created_by || '—'}</td>
+                    <td class="text-muted-custom">${s.updated_by || '—'}</td>
+                    <td>
+                        <button class="btn-icon" title="編輯" onclick="editSystem(${s.id})">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button class="btn-icon danger" style="margin-top:5px" title="刪除"
+                                onclick="deleteSystem(${s.id})">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join("");
+        } catch (err) {
+            toast("載入失敗: " + err.message, "error");
+        }
+    }
+
+    window.toggleSystemStatus = async function (id) {
+        try {
+            await api.adminToggleSystemStatus(id);
+            loadSystems();
+        } catch (err) {
+            toast("切換失敗: " + err.message, "error");
+        }
+    };
+
+    window.editSystem = function (id) {
+        const s = systemsCache.find(x => x.id === id);
+        if (!s) return;
+
+        const formCollapseEl = document.getElementById("systemFormCollapse");
+        if (formCollapseEl && !formCollapseEl.classList.contains("show")) {
+            bootstrap.Collapse.getOrCreateInstance(formCollapseEl).show();
+        }
+
+        editingId = id;
+        editingLogoUrl = s.logo_url;
+        codeInput.value = s.code;
+        codeInput.disabled = true;
+        nameInput.value = s.name;
+        descInput.value = s.description || "";
+        colorInput.value = s.color || "#3B82F6";
+        colorText.value = s.color || "#3B82F6";
+        iconInput.value = s.icon || "";
+        iconPreviewGlyph.className = "bi " + (s.icon || "bi-folder-fill");
+        sortOrderInput.value = s.sort_order;
+
+        document.getElementById("logoSection").classList.remove("d-none");
+        document.getElementById("logoHint").classList.add("d-none");
+        renderLogoPreview(editingLogoUrl);
+
+        document.getElementById("formTitle").textContent = "編輯系統";
+        document.getElementById("submitBtnText").textContent = "更新";
+        document.getElementById("cancelEditBtn").classList.remove("d-none");
+        nameInput.focus();
+    };
+
+    window.cancelEdit = function () {
+        editingId = null;
+        editingLogoUrl = null;
+        document.getElementById("systemForm").reset();
+        codeInput.disabled = false;
+        colorInput.value = "#3B82F6";
+        colorText.value = "#3B82F6";
+        iconPreviewGlyph.className = "bi bi-folder-fill";
+        document.getElementById("logoSection").classList.add("d-none");
+        document.getElementById("logoHint").classList.remove("d-none");
+        document.getElementById("formTitle").textContent = "新增系統";
+        document.getElementById("submitBtnText").textContent = "新增";
+        document.getElementById("cancelEditBtn").classList.add("d-none");
+    };
+
+    const deleteSystemModal = new bootstrap.Modal(document.getElementById("deleteSystemModal"));
+    let deleteSystemTargetId = null;
+
+    window.deleteSystem = function (id) {
+        const s = systemsCache.find(x => x.id === id);
+        if (!s) return;
+        deleteSystemTargetId = id;
+        document.getElementById("deleteSystemName").textContent = s.name;
+        const warningEl = document.getElementById("deleteSystemBlockWarning");
+        const confirmBtn = document.getElementById("confirmDeleteSystemBtn");
+        if (s.report_count > 0) {
+            warningEl.textContent = `此系統目前有 ${s.report_count} 篇週報，請先清空或搬移這些週報後才能刪除。`;
+            warningEl.classList.remove("d-none");
+            confirmBtn.disabled = true;
+        } else {
+            warningEl.classList.add("d-none");
+            confirmBtn.disabled = false;
+        }
+        deleteSystemModal.show();
+    };
+
+    document.getElementById("confirmDeleteSystemBtn").addEventListener("click", async () => {
+        try {
+            await api.adminDeleteSystem(deleteSystemTargetId);
+            deleteSystemModal.hide();
+            toast("已刪除", "success");
+            if (editingId === deleteSystemTargetId) cancelEdit();
+            loadSystems();
+        } catch (err) {
+            toast("刪除失敗: " + err.message, "error");
+        }
+    });
+
+    document.getElementById("systemForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+            if (editingId) {
+                await api.adminUpdateSystem(editingId, {
+                    name: nameInput.value.trim(),
+                    description: descInput.value.trim(),
+                    icon: iconInput.value.trim(),
+                    color: colorText.value,
+                    sort_order: parseInt(sortOrderInput.value, 10) || 0,
+                });
+                toast("已更新", "success");
+                cancelEdit();
+                loadSystems();
+            } else {
+                const created = await api.adminCreateSystem({
+                    code: codeInput.value.trim(),
+                    name: nameInput.value.trim(),
+                    description: descInput.value.trim(),
+                    icon: iconInput.value.trim(),
+                    color: colorText.value,
+                    sort_order: parseInt(sortOrderInput.value, 10) || 0,
+                });
+                toast("已新增，可繼續上傳 Logo 圖片", "success");
+                await loadSystems();
+                editSystem(created.id);
+            }
+        } catch (err) {
+            toast("儲存失敗: " + err.message, "error");
+        }
+    });
+
+    document.addEventListener("admin:ready", loadSystems);
+</script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>儀表板 - 後台管理</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16x16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link href="/assets/css/theme.css" rel="stylesheet">
+    <link href="/assets/css/admin.css" rel="stylesheet">
+</head>
+<body class="admin" data-admin-page="dashboard" data-page-title="儀表板">
+<script>if (localStorage.getItem("admin_sidebar_collapsed") === "1") document.body.classList.add("sidebar-collapsed");</script>
+
+<div class="admin-layout">
+    <div id="admin-sidebar"></div>
+
+    <div class="admin-content">
+        <div id="admin-topbar"></div>
+             <!-- 快速操作 -->
+            <div class="data-card">
+                <div class="card-body">
+                    <div class="d-flex gap-2 flex-wrap">
+                        <a href="/admin/report-editor.html" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i>新增週報
+                        </a>
+                        <a href="/admin/reports.html" class="btn btn-outline-primary">
+                            <i class="bi bi-list-ul me-1"></i>週報列表
+                        </a>
+                        <a href="/admin/tags.html" class="btn btn-outline-secondary">
+                            <i class="bi bi-tag me-1"></i>管理標籤
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+        <main class="admin-main">
+            <!-- 統計卡片 -->
+            <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 mb-4" id="statsRow">
+                <div class="col">
+                    <a class="stat-card" href="/admin/reports.html">
+                        <div class="stat-icon primary"><i class="bi bi-journal-text"></i></div>
+                        <div>
+                            <div class="stat-value" id="statTotal">-</div>
+                            <div class="stat-label">週報總數</div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a class="stat-card" href="/admin/reports.html?status=published">
+                        <div class="stat-icon success"><i class="bi bi-check-circle"></i></div>
+                        <div>
+                            <div class="stat-value" id="statPublished">-</div>
+                            <div class="stat-label">已發布</div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a class="stat-card" href="/admin/reports.html?status=draft">
+                        <div class="stat-icon warning"><i class="bi bi-pencil-square"></i></div>
+                        <div>
+                            <div class="stat-value" id="statDraft">-</div>
+                            <div class="stat-label">草稿</div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a class="stat-card" href="/admin/tags.html">
+                        <div class="stat-icon accent"><i class="bi bi-tags"></i></div>
+                        <div>
+                            <div class="stat-value" id="statTags">-</div>
+                            <div class="stat-label">標籤</div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a class="stat-card" href="/admin/systems.html">
+                        <div class="stat-icon secondary"><i class="bi bi-diagram-3"></i></div>
+                        <div>
+                            <div class="stat-value" id="statSystems">-</div>
+                            <div class="stat-label">系統管理</div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <!-- 系統分布 -->
+                <div class="col-md-5">
+                    <div class="data-card">
+                        <div class="card-header">
+                            <h3><i class="bi bi-pie-chart me-2"></i>系統分布</h3>
+                        </div>
+                        <div class="card-body">
+                            <div id="systemDist">
+                                <div class="text-center py-4">
+                                    <div class="spinner-border spinner-primary" role="status"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 最近更新 -->
+                <div class="col-md-7">
+                    <div class="data-card">
+                        <div class="card-header">
+                            <h3><i class="bi bi-clock-history me-2"></i>最近更新</h3>
+                            <a href="/admin/reports.html" class="btn btn-m btn-outline-primary">
+                                查看全部 <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                        <div class="card-body no-padding">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>週次</th>
+                                        <th>會議名稱</th>
+                                        <th>狀態</th>
+                                        <th>最後更新者</th>
+                                        <th>更新時間</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recentList">
+                                    <tr><td colspan="5" class="text-center py-4">載入中...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/admin/common.js"></script>
+
+<script>
+    document.addEventListener("admin:ready", async () => {
+        try {
+            const stats = await api.adminDashboardStats();
+
+            document.getElementById("statTotal").textContent = stats.totals.reports;
+            document.getElementById("statPublished").textContent = stats.totals.published;
+            document.getElementById("statDraft").textContent = stats.totals.draft;
+            document.getElementById("statTags").textContent = stats.totals.tags;
+            document.getElementById("statSystems").textContent = stats.totals.systems;
+
+            // 系統分布
+            const totalR = stats.totals.reports || 1;
+            document.getElementById("systemDist").innerHTML = stats.per_system.map(s => `
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-semibold">${s.name}</span>
+                        <span class="text-muted-custom">${s.count} 篇</span>
+                    </div>
+                    <div class="progress" style="height:8px;">
+                        <div class="progress-bar" role="progressbar"
+                             style="width:${(s.count / totalR * 100).toFixed(1)}%;background:${s.color};"></div>
+                    </div>
+                </div>
+            `).join("");
+
+            // 最近
+            document.getElementById("recentList").innerHTML = stats.recent.length ? stats.recent.map(r => `
+                <tr>
+                    <td><span class="fw-semibold">W${r.week_no}</span></td>
+                    <td><a href="/admin/report-editor.html?id=${r.id}" class="text-decoration-none">${r.meeting_name}</a></td>
+                    <td>
+                        <span class="badge-status ${r.status}">
+                            <i class="bi bi-${r.status === 'published' ? 'check-circle' : 'pencil'}"></i>
+                            ${r.status === 'published' ? '已發布' : '草稿'}
+                        </span>
+                    </td>
+                    <td class="text-muted-custom">${r.updated_by || '—'}</td>
+                    <td class="text-muted-custom" style="font-size:0.9rem;">
+                        ${new Date(r.updated_at).toLocaleString('zh-TW')}
+                    </td>
+                </tr>
+            `).join("") : `<tr><td colspan="5" class="text-center py-4 text-muted-custom">暫無資料</td></tr>`;
+
+        } catch (err) {
+            console.error(err);
+            toast("載入儀表板失敗: " + err.message, "error");
+        }
+    });
+</script>
+</body>
+</html>

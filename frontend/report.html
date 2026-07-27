@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>週報詳情 - 週報系統</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16x16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5.5.1/github-markdown-light.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="/assets/css/theme.css" rel="stylesheet">
+    <link href="/assets/css/frontend.css" rel="stylesheet">
+    <style>
+        .preview-pdf {
+            margin-top: 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 0.375rem;
+            overflow: hidden;
+        }
+        .pdf-viewer {
+            width: 100%;
+            max-height: 700px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+        }
+        .pdf-page {
+            margin-bottom: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .pdf-page canvas {
+            max-width: 100%;
+            height: auto;
+        }
+        .pdf-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            padding: 12px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            font-size: 12px;
+        }
+        .preview-iframe {
+            width: 100%;
+            min-height: 600px;
+            border: none;
+            border-radius: 0.375rem;
+            margin-top: 12px;
+        }
+        .preview-image {
+            margin-top: 12px;
+        }
+        .preview-image img {
+            max-width: 100%;
+            border-radius: 0.375rem;
+        }
+        .preview-docx {
+            margin-top: 12px;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 0.375rem;
+        }
+        .att-preview {
+            overflow-x: auto;
+        }
+        .fv-toolbar {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .fv-toolbar-hidden {
+            opacity: 0;
+            transform: translateY(-100%);
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 全屏圖片查看器 -->
+<div id="imageViewer" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:9999; overflow:auto;">
+    <div style="position:absolute; top:0; right:0; padding:20px;">
+        <button id="closeImageViewer" style="background:none; border:none; color:#fff; font-size:32px; cursor:pointer; padding:0; width:40px; height:40px; display:flex; align-items:center; justify-content:center;">✕</button>
+    </div>
+
+    <div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; flex-direction:column; padding-bottom:60px;">
+        <img id="viewerImage" src="" alt="" style="max-width:90vw; max-height:85vh; object-fit:contain;">
+        <div id="imageCounter" style="color:#fff; margin-top:20px; font-size:14px;"></div>
+    </div>
+
+    <div style="position:absolute; bottom:20px; left:50%; transform:translateX(-50%); color:#fff; font-size:12px; text-align:center;">
+        <p style="margin:0;">按 ESC 關閉 | ← → 切換圖片</p>
+    </div>
+</div>
+
+<!-- 全屏文件查看器 -->
+<div id="fileViewer" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#000; z-index:9998; overflow:hidden;">
+    <div id="fileViewerToolbar" class="fv-toolbar" style="position:absolute; top:0; left:0; right:0; height:60px; background:rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:space-between; padding:0 20px; border-bottom:1px solid #333;">
+        <div style="color:#fff; font-size:14px; flex:1;">
+            <span id="fileViewerTitle"></span>
+            <span id="fileViewerPageInfo" style="margin-left:20px; color:#aaa;"></span>
+        </div>
+        <div style="display:flex; gap:12px; align-items:center;">
+            <button id="zoomOutBtn" style="background:#555; border:none; color:#fff; padding:8px 12px; border-radius:4px; cursor:pointer;">−</button>
+            <span id="zoomLevel" style="color:#fff; min-width:40px; text-align:center;">100%</span>
+            <button id="zoomInBtn" style="background:#555; border:none; color:#fff; padding:8px 12px; border-radius:4px; cursor:pointer;">+</button>
+            <button id="closeFileViewer" style="background:none; border:none; color:#fff; font-size:32px; cursor:pointer; padding:0; width:40px; height:40px; display:flex; align-items:center; justify-content:center;">✕</button>
+        </div>
+    </div>
+
+    <div id="fileViewerContent" style="width:100%; height:calc(100% - 60px); overflow-y:auto; display:flex; flex-direction:column; align-items:center; padding:20px; background:#1a1a1a;">
+        <div id="filePages" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:20px;"></div>
+    </div>
+
+    <div id="fileViewerPaging" style="position:fixed; bottom:20px; left:50%; transform:translateX(-50%); display:flex; gap:12px;">
+        <button id="prevPageBtn" style="background:#555; border:none; color:#fff; padding:10px 16px; border-radius:4px; cursor:pointer; font-size:14px;">← 上一頁</button>
+        <span id="pageIndicator" style="color:#fff; padding:10px 16px; background:#555; border-radius:4px; font-size:14px;"></span>
+        <button id="nextPageBtn" style="background:#555; border:none; color:#fff; padding:10px 16px; border-radius:4px; cursor:pointer; font-size:14px;">下一頁 →</button>
+    </div>
+</div>
+
+<div id="app-nav"></div>
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="breadcrumb-nav">
+        <ol class="breadcrumb" id="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">首頁</a></li>
+            <li class="breadcrumb-item"><a href="#" id="crumbSystem">目錄</a></li>
+            <li class="breadcrumb-item active" id="crumbWeek">週報</li>
+        </ol>
+    </nav>
+
+    <div id="reportContent">
+        <div class="text-center py-5">
+            <div class="spinner-border spinner-primary" role="status"></div>
+            <p class="mt-3 text-muted-custom">載入中...</p>
+        </div>
+    </div>
+</div>
+
+<footer class="app-footer">
+    <div class="container text-center">
+        <p class="mb-0"><i class="bi bi-c-circle"></i> 2025 週報系統</p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.9/dist/purify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/core.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/javascript.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/python.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/sql.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/typescript.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/bash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/json.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/nav.js"></script>
+<script src="/assets/js/markdown-render.js"></script>
+
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const reportId = parseInt(params.get("id"));
+
+    async function init() {
+        if (!reportId) {
+            document.getElementById("reportContent").innerHTML = `
+                <div class="alert alert-warning">缺少週報 ID</div>`;
+            return;
+        }
+        try {
+            const r = await api.getReport(reportId);
+            renderReport(r);
+        } catch (err) {
+            document.getElementById("reportContent").innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    ${err.status === 404 ? '找不到這份週報 (或尚未發布)' : `載入失敗: ${err.message}`}
+                </div>
+                <a href="/" class="btn btn-outline-primary">
+                    <i class="bi bi-arrow-left me-1"></i>回首頁
+                </a>`;
+        }
+    }
+
+    function renderReport(r) {
+        document.getElementById("crumbSystem").href = `/catalog.html?system=${r.system.code}`;
+        document.getElementById("crumbSystem").textContent = r.system.name;
+        document.getElementById("crumbWeek").textContent = `Week ${r.week_no}`;
+        document.title = `${r.meeting_name} - ${r.system.name}`;
+
+        let participants = [];
+        try { participants = JSON.parse(r.participants || "[]"); } catch {}
+
+        const dateStr = new Date(r.meeting_date).toLocaleString('zh-TW', {
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit'
+        });
+
+        const html = `
+        <div class="row g-4">
+            <div class="col-lg-9">
+                <div class="report-header">
+                    <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                        <span class="badge" style="background:${r.system.color};color:white;">${r.system.code}</span>
+                        <span class="week-badge" style="--card-color:${r.system.color}">Week ${r.week_no}</span>
+                        ${r.tags.map(t => `<span class="tag-chip" style="background:${t.color}">${t.name}</span>`).join("")}
+                    </div>
+                    <h1 class="report-title">${escapeHtml(r.meeting_name)}</h1>
+                    ${r.summary ? `<p class="report-summary">${escapeHtml(r.summary)}</p>` : ''}
+                    <div class="report-meta">
+                        <div><i class="bi bi-calendar-event"></i><span>${dateStr}</span></div>
+                        ${participants.length ? `<div><i class="bi bi-people"></i><span>${participants.join('、')}</span></div>` : ''}
+                        <div><i class="bi bi-eye"></i><span>${r.view_count} 次瀏覽</span></div>
+                    </div>
+                </div>
+
+                ${r.content_markdown ? `
+                    <div class="report-body">
+                        <div class="markdown-body" id="markdownBody"></div>
+                    </div>` : ''}
+
+                ${r.attachments && r.attachments.length ? `
+                    <div class="report-section mt-4">
+                        <h3><i class="bi bi-paperclip me-2"></i>附件 (${r.attachments.length})</h3>
+                        <div class="attachment-list" id="attachmentList"></div>
+                    </div>` : ''}
+            </div>
+
+            <div class="col-lg-3">
+                <div class="toc-card sticky-top">
+                    <div class="toc-header"><i class="bi bi-list-nested me-1"></i>目錄</div>
+                    <div id="tocList" class="toc-list"></div>
+                </div>
+            </div>
+        </div>`;
+
+        document.getElementById("reportContent").innerHTML = html;
+
+        // Markdown (含 Chart.js)
+        if (r.content_markdown) {
+            renderMarkdown(
+                document.getElementById("markdownBody"),
+                r.content_markdown,
+                { systemColor: r.system.color, tocElement: document.getElementById("tocList"), hideHtmlBlockHeader: true }
+            );
+        } else {
+            const toc = document.getElementById("tocList");
+            if (toc) toc.innerHTML = '<div class="text-muted-custom" style="font-size:0.85rem;">無章節</div>';
+        }
+
+        // 附件
+        if (r.attachments && r.attachments.length) {
+            renderAttachments(r.attachments);
+        }
+    }
+
+    // ============ 附件 ============
+    function isImage(item) {
+        const fileType = (item.file_type || "").toLowerCase();
+        const fileName = (item.file_name || "").toLowerCase();
+        const imageTypes = ["image", "jpg", "jpeg", "png", "gif", "webp", "svg", "image/jpeg", "image/png", "image/gif", "image/webp", "image/svg"];
+        const imageExtensions = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg"];
+
+        if (imageTypes.includes(fileType)) return true;
+        return imageExtensions.some(ext => fileName.endsWith(ext));
+    }
+
+    function renderAttachments(items) {
+        const box = document.getElementById("attachmentList");
+        const images = items.filter(a => isImage(a));
+        const others = items.filter(a => !isImage(a));
+
+        let html = "";
+        // 圖片直接顯示
+        if (images.length) {
+            html += images.map(a => renderImageAttachment(a)).join("");
+        }
+        // 其他檔案顯示為卡片
+        if (others.length) {
+            html += others.map(a => renderAttachmentCard(a)).join("");
+        }
+        box.innerHTML = html;
+    }
+
+    function renderImageAttachment(a) {
+        const sizeStr = formatSize(a.file_size);
+        return `
+        <div class="image-attachment mb-4">
+            <div class="image-info mb-2">
+                <div class="att-name">${escapeHtml(a.file_name)}</div>
+                <div class="att-meta text-muted-custom">
+                    <i class="bi bi-image me-1"></i>${sizeStr}
+                    <a href="${a.url}" download class="ms-2" title="下載">
+                        <i class="bi bi-download"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="image-container" style="cursor: zoom-in;">
+                <img class="attachment-image img-fluid rounded" data-url="${a.url}" data-name="${escapeHtml(a.file_name)}" src="${a.url}" alt="${escapeHtml(a.file_name)}" loading="lazy" style="cursor: zoom-in;">
+            </div>
+        </div>`;
+    }
+
+    function renderAttachmentCard(a) {
+        const icon = fileIcon(a.file_type);
+        const sizeStr = formatSize(a.file_size);
+        return `
+        <div class="attachment-card" data-id="${a.id}" data-url="${a.url}" data-type="${a.file_type}" data-name="${escapeHtml(a.file_name)}">
+            <div class="att-head">
+                <div class="att-icon ${a.file_type}"><i class="bi ${icon}"></i></div>
+                <div class="att-info">
+                    <div class="att-name">${escapeHtml(a.file_name)}</div>
+                    <div class="att-meta">${(a.file_type || '').toUpperCase()} · ${sizeStr}</div>
+                </div>
+                <div class="att-actions">
+                    ${canPreview(a.file_type) ? `
+                        <button class="btn btn-sm btn-outline-primary" onclick="togglePreview(${a.id})">
+                            <i class="bi bi-eye me-1"></i>預覽
+                        </button>` : ''}
+                    <a class="btn btn-sm btn-outline-secondary" href="${a.url}?mode=attachment" download>
+                        <i class="bi bi-download me-1"></i>下載
+                    </a>
+                </div>
+            </div>
+            <div class="att-preview d-none" id="preview-${a.id}"></div>
+        </div>`;
+    }
+
+    function canPreview(type) {
+        return ["pdf", "word", "image"].includes(type);
+    }
+
+    function fileIcon(type) {
+        return {
+            pdf: "bi-file-earmark-pdf",
+            word: "bi-file-earmark-word",
+            ppt: "bi-file-earmark-slides",
+            image: "bi-file-earmark-image",
+        }[type] || "bi-file-earmark";
+    }
+
+    function formatSize(bytes) {
+        if (!bytes) return "-";
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    }
+
+    window.togglePreview = async function (id) {
+        const card = document.querySelector(`.attachment-card[data-id="${id}"]`);
+        const box = document.getElementById(`preview-${id}`);
+        if (!box || !card) return;
+
+        if (!box.classList.contains("d-none")) {
+            box.classList.add("d-none");
+            box.innerHTML = "";
+            return;
+        }
+
+        box.classList.remove("d-none");
+        const url = card.dataset.url;
+        const type = card.dataset.type;
+        const name = card.dataset.name;
+
+        try {
+            if (type === "pdf") {
+                box.innerHTML = `
+                    <div class="preview-pdf">
+                        <div class="pdf-controls">
+                            <span id="pdf-status-${id}">載入中...</span>
+                        </div>
+                        <div class="pdf-viewer" id="pdf-viewer-${id}"></div>
+                    </div>`;
+
+                try {
+                    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+                    const resp = await fetch(url);
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    const buf = await resp.arrayBuffer();
+
+                    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+                    const viewer = document.getElementById(`pdf-viewer-${id}`);
+                    const status = document.getElementById(`pdf-status-${id}`);
+
+                    const pagesToShow = pdf.numPages;
+
+                    for (let pageNum = 1; pageNum <= pagesToShow; pageNum++) {
+                        const page = await pdf.getPage(pageNum);
+                        const scale = 1.5;
+                        const viewport = page.getViewport({ scale });
+
+                        const canvas = document.createElement('canvas');
+                        const context = canvas.getContext('2d');
+                        canvas.width = viewport.width;
+                        canvas.height = viewport.height;
+
+                        const pageDiv = document.createElement('div');
+                        pageDiv.className = 'pdf-page';
+                        pageDiv.appendChild(canvas);
+                        viewer.appendChild(pageDiv);
+
+                        await page.render({ canvasContext: context, viewport }).promise;
+                    }
+
+                    const suffix = pdf.numPages > pagesToShow ? ` (共 ${pdf.numPages} 頁，顯示前 ${pagesToShow} 頁)` : '';
+                    const fullscreenBtn = `<a class="file-fullscreen-btn" style="margin-right:20px;" title="開啟原始檔" href="${url}?mode=inline" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i></a>`;
+                    status.innerHTML = `
+                        PDF 預覽 - ${pdf.numPages} 頁${suffix}
+                        ${fullscreenBtn}
+                    `;
+                } catch (e) {
+                    box.innerHTML = `<div class="alert alert-warning mt-3">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        PDF 預覽失敗: ${e.message}
+                        <br><a href="${url}" download style="color:#0066cc;">點此下載查看</a>
+                    </div>`;
+                }
+            } else if (type === "image") {
+                box.innerHTML = `<div class="preview-image"><img src="${url}" alt="${name}"></div>`;
+            } else if (type === "word") {
+                box.innerHTML = `<div class="preview-docx text-center py-3">
+                    <div class="spinner-border spinner-primary" role="status"></div>
+                    <p class="text-muted-custom mt-2 mb-0">解析 Word 文件中...</p>
+                </div>`;
+                try {
+                    const resp = await fetch(url);
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    const buf = await resp.arrayBuffer();
+                    const result = await mammoth.convertToHtml({ arrayBuffer: buf });
+                    const fullscreenBtn = `<div style="text-align:right; margin-bottom:5px;margin-top:5px;margin-right:5px;"><button class="file-fullscreen-btn" title="全屏顯示" onclick="openFileFullscreen('${url}', '${escapeHtml(name)}', 'word')"><i class="bi bi-arrows-fullscreen"></i></button></div>`;
+                    box.innerHTML = `${fullscreenBtn}<div class="preview-docx markdown-body">${result.value}</div>`;
+                } catch (e) {
+                    box.innerHTML = `<div class="alert alert-warning mt-3">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        Word 預覽失敗: ${e.message}
+                        <br><a href="${url}" download style="color:#0066cc;">點此下載查看</a>
+                    </div>`;
+                }
+            }
+        } catch (e) {
+            box.innerHTML = `<div class="alert alert-danger mt-3">
+                <i class="bi bi-exclamation-circle me-2"></i>
+                預覽失敗: ${e.message}
+            </div>`;
+        }
+    };
+
+    // ============ Mindmap 全螢幕由 markdown-render.js 提供 ============
+
+    function escapeHtml(s) {
+        return String(s || "").replace(/[&<>"']/g, c => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[c]));
+    }
+
+    // ============ 全屏文件查看器 - 頂部工具列自動隱藏 ============
+    const FV_TOOLBAR_HIDE_DELAY = 3000;
+    let fvToolbarHideTimer = null;
+
+    function showFileViewerToolbar() {
+        const bar = document.getElementById("fileViewerToolbar");
+        if (bar) bar.classList.remove("fv-toolbar-hidden");
+        clearTimeout(fvToolbarHideTimer);
+        fvToolbarHideTimer = setTimeout(hideFileViewerToolbar, FV_TOOLBAR_HIDE_DELAY);
+    }
+
+    function hideFileViewerToolbar() {
+        clearTimeout(fvToolbarHideTimer);
+        const bar = document.getElementById("fileViewerToolbar");
+        if (bar) bar.classList.add("fv-toolbar-hidden");
+    }
+
+    document.addEventListener("mousemove", (e) => {
+        if (!fileViewer.isOpen) return;
+        if (e.clientY <= 60) showFileViewerToolbar();
+    });
+
+    document.getElementById("fileViewerContent").addEventListener("scroll", () => {
+        if (!fileViewer.isOpen) return;
+        hideFileViewerToolbar();
+    });
+
+    // ============ 全屏文件查看器 ============
+    let fileViewer = {
+        url: "",
+        filename: "",
+        type: "pdf",
+        pdf: null,
+        currentPage: 1,
+        totalPages: 0,
+        zoom: 100,
+        isOpen: false,
+
+        async open(url, filename, type = "pdf") {
+            this.url = url;
+            this.filename = filename;
+            this.type = type;
+            this.currentPage = 1;
+            this.zoom = 100;
+            this.isOpen = true;
+
+            document.getElementById("fileViewer").style.display = "flex";
+            document.body.style.overflow = "hidden";
+
+            document.getElementById("fileViewerTitle").textContent = filename;
+            showFileViewerToolbar();
+
+            const pagingBar = document.getElementById("fileViewerPaging");
+            if (pagingBar) pagingBar.style.display = type === "word" ? "none" : "flex";
+
+            const contentEl = document.getElementById("fileViewerContent");
+            if (contentEl) {
+                contentEl.style.background = type === "word" ? "#ffffff" : "#1a1a1a";
+                contentEl.style.height = type === "word" ? "100%" : "calc(100% - 60px)";
+            }
+
+            if (type === "word") {
+                document.getElementById("fileViewerPageInfo").textContent = "";
+                document.getElementById("zoomLevel").textContent = `${this.zoom}%`;
+                const pagesDiv = document.getElementById("filePages");
+                pagesDiv.innerHTML = `<div class="text-center py-5" style="color:#888;">解析 Word 文件中...</div>`;
+                try {
+                    const resp = await fetch(url);
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    const buf = await resp.arrayBuffer();
+                    const result = await mammoth.convertToHtml({ arrayBuffer: buf });
+                    pagesDiv.innerHTML = `<div id="fileViewerDocx" class="markdown-body" style="background:#fff; color:#000; max-width:900px; width:100%; padding:40px; border-radius:4px; box-shadow:0 2px 12px rgba(0,0,0,0.12); font-size:${this.zoom}%;">${result.value}</div>`;
+                } catch (e) {
+                    alert("文件打開失敗: " + e.message);
+                    this.close();
+                }
+                return;
+            }
+
+            try {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                const resp = await fetch(url);
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const buf = await resp.arrayBuffer();
+
+                this.pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+                this.totalPages = this.pdf.numPages;
+                this.renderPage();
+            } catch (e) {
+                alert("文件打開失敗: " + e.message);
+                this.close();
+            }
+        },
+
+        async renderPage() {
+            if (!this.pdf || this.currentPage < 1 || this.currentPage > this.totalPages) return;
+
+            const page = await this.pdf.getPage(this.currentPage);
+            const scale = this.zoom / 100;
+            const viewport = page.getViewport({ scale });
+
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+
+            await page.render({ canvasContext: context, viewport }).promise;
+
+            const pagesDiv = document.getElementById("filePages");
+            pagesDiv.innerHTML = '';
+            pagesDiv.appendChild(canvas);
+
+            document.getElementById("fileViewerPageInfo").textContent = `第 ${this.currentPage} / ${this.totalPages} 頁`;
+            document.getElementById("pageIndicator").textContent = `${this.currentPage} / ${this.totalPages}`;
+            document.getElementById("zoomLevel").textContent = `${this.zoom}%`;
+
+            document.getElementById("prevPageBtn").disabled = this.currentPage <= 1;
+            document.getElementById("nextPageBtn").disabled = this.currentPage >= this.totalPages;
+        },
+
+        close() {
+            this.isOpen = false;
+            document.getElementById("fileViewer").style.display = "none";
+            document.body.style.overflow = "";
+            this.pdf = null;
+            this.type = "pdf";
+            clearTimeout(fvToolbarHideTimer);
+            const bar = document.getElementById("fileViewerToolbar");
+            if (bar) bar.classList.remove("fv-toolbar-hidden");
+        },
+
+        nextPage() {
+            if (this.type === "word") return;
+            if (this.currentPage < this.totalPages) {
+                this.currentPage++;
+                this.renderPage();
+            }
+        },
+
+        prevPage() {
+            if (this.type === "word") return;
+            if (this.currentPage > 1) {
+                this.currentPage--;
+                this.renderPage();
+            }
+        },
+
+        zoomIn() {
+            if (this.zoom < 200) {
+                this.zoom = Math.min(200, this.zoom + 20);
+                this.applyZoom();
+            }
+        },
+
+        zoomOut() {
+            if (this.zoom > 50) {
+                this.zoom = Math.max(50, this.zoom - 20);
+                this.applyZoom();
+            }
+        },
+
+        applyZoom() {
+            document.getElementById("zoomLevel").textContent = `${this.zoom}%`;
+            if (this.type === "word") {
+                const docx = document.getElementById("fileViewerDocx");
+                if (docx) docx.style.fontSize = `${this.zoom}%`;
+            } else {
+                this.renderPage();
+            }
+        }
+    };
+
+    window.openFileFullscreen = function(url, filename, type) {
+        fileViewer.open(url, filename, type);
+    };
+
+    // ============ 全屏圖片查看器 ============
+    let imageViewer = {
+        images: [],
+        currentIndex: 0,
+        isOpen: false,
+
+        init() {
+            const viewer = document.getElementById("imageViewer");
+            const closeBtn = document.getElementById("closeImageViewer");
+            const viewerImg = document.getElementById("viewerImage");
+
+            closeBtn.addEventListener("click", () => this.close());
+            viewer.addEventListener("click", (e) => {
+                if (e.target === viewer) this.close();
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (this.isOpen) {
+                    if (e.key === "Escape") this.close();
+                    if (e.key === "ArrowLeft") this.prev();
+                    if (e.key === "ArrowRight") this.next();
+                } else if (fileViewer.isOpen) {
+                    if (e.key === "Escape") fileViewer.close();
+                    if (e.key === "ArrowLeft") fileViewer.prevPage();
+                    if (e.key === "ArrowRight") fileViewer.nextPage();
+                }
+            });
+
+            // 文件查看器控件
+            document.getElementById("closeFileViewer").addEventListener("click", () => fileViewer.close());
+            document.getElementById("prevPageBtn").addEventListener("click", () => fileViewer.prevPage());
+            document.getElementById("nextPageBtn").addEventListener("click", () => fileViewer.nextPage());
+            document.getElementById("zoomInBtn").addEventListener("click", () => fileViewer.zoomIn());
+            document.getElementById("zoomOutBtn").addEventListener("click", () => fileViewer.zoomOut());
+        },
+
+        setImages(imgs) {
+            this.images = imgs;
+        },
+
+        open(index) {
+            this.currentIndex = index;
+            this.isOpen = true;
+            this.render();
+            document.getElementById("imageViewer").style.display = "flex";
+            document.body.style.overflow = "hidden";
+        },
+
+        close() {
+            this.isOpen = false;
+            document.getElementById("imageViewer").style.display = "none";
+            document.body.style.overflow = "";
+        },
+
+        render() {
+            if (this.images.length === 0) return;
+            const img = this.images[this.currentIndex];
+            document.getElementById("viewerImage").src = img.url;
+            const counter = `${this.currentIndex + 1} / ${this.images.length}`;
+            document.getElementById("imageCounter").textContent = counter;
+        },
+
+        next() {
+            if (this.currentIndex < this.images.length - 1) {
+                this.currentIndex++;
+                this.render();
+            }
+        },
+
+        prev() {
+            if (this.currentIndex > 0) {
+                this.currentIndex--;
+                this.render();
+            }
+        }
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+        init();
+        imageViewer.init();
+
+        // 綁定所有圖片的點擊事件
+        setTimeout(() => {
+            const images = document.querySelectorAll(".attachment-image");
+            const imageList = Array.from(images).map(img => ({
+                url: img.dataset.url,
+                name: img.dataset.name
+            }));
+            imageViewer.setImages(imageList);
+
+            images.forEach((img, idx) => {
+                img.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    imageViewer.open(idx);
+                });
+            });
+        }, 100);
+    });
+</script>
+</body>
+</html>

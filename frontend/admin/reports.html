@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>週報管理 - 後台</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16x16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link href="/assets/css/theme.css" rel="stylesheet">
+    <link href="/assets/css/admin.css" rel="stylesheet">
+</head>
+<body class="admin" data-admin-page="reports" data-page-title="週報管理">
+<script>if (localStorage.getItem("admin_sidebar_collapsed") === "1") document.body.classList.add("sidebar-collapsed");</script>
+
+<div class="admin-layout">
+    <div id="admin-sidebar"></div>
+
+    <div class="admin-content">
+        <div id="admin-topbar"></div>
+
+        <main class="admin-main">
+            <!-- 篩選列 -->
+            <div class="data-card mb-3">
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-md-3">
+                            <select class="form-select" id="filterSystem">
+                                <option value="">全部系統</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select class="form-select" id="filterStatus">
+                                <option value="">全部狀態</option>
+                                <option value="published">已發布</option>
+                                <option value="draft">草稿</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select class="form-select" id="filterTag">
+                                <option value="">全部標籤</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <input type="text" class="form-control" id="filterKeyword"
+                                   placeholder="🔍 搜尋名稱、摘要...">
+                        </div>
+                        <div class="col-md-3 d-flex gap-2">
+                            <button class="btn btn-primary flex-fill text-nowrap" onclick="loadReports()">
+                                <i class="bi bi-funnel"></i> 篩選
+                            </button>
+                            <a href="/admin/report-editor.html" class="btn btn-success flex-fill text-nowrap">
+                                <i class="bi bi-plus-lg"></i> 新增週報
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 列表 -->
+            <div class="data-card">
+                <div class="card-header">
+                    <h3><i class="bi bi-journal-text me-2"></i>週報列表</h3>
+                    <span class="text-muted-custom" id="totalCount">共 0 筆</span>
+                </div>
+                <div class="card-body no-padding">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>系統</th>
+                                <th>週次</th>
+                                <th>名稱</th>
+                                <th>日期/時間</th>
+                                <th>標籤</th>
+                                <th>狀態</th>
+                                <th>建立者</th>
+                                <th>最後更新者</th>
+                                <th style="width:140px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportsList">
+                            <tr><td colspan="9" class="text-center py-5">載入中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 右鍵選單 -->
+<ul id="rowContextMenu" class="row-context-menu" style="display:none;">
+    <li id="ctxCopy"><i class="bi bi-clipboard"></i> 複製</li>
+    <li id="ctxPaste"><i class="bi bi-clipboard-check"></i> 貼上</li>
+</ul>
+
+<!-- 刪除確認 Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger me-2"></i>確認刪除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                確定要刪除週報「<strong id="deleteTargetName"></strong>」嗎？<br>
+                <span class="text-danger">此操作無法復原，包含附件與心智圖也會一併刪除。</span>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">確認刪除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/admin/common.js"></script>
+
+<script>
+    let systemsMap = {};
+    let deleteTargetId = null;
+    const deleteModal = new bootstrap.Modal(document.getElementById("deleteModal"));
+
+    async function loadSystems() {
+        const systems = await api.getSystems();
+        const sel = document.getElementById("filterSystem");
+        systems.forEach(s => {
+            systemsMap[s.id] = s;
+            sel.insertAdjacentHTML("beforeend",
+                `<option value="${s.id}">${s.name}</option>`);
+        });
+    }
+
+    async function loadTags() {
+        const tags = await api.adminListTags();
+        const sel = document.getElementById("filterTag");
+        tags.forEach(t => {
+            sel.insertAdjacentHTML("beforeend",
+                `<option value="${t.id}">${t.name}</option>`);
+        });
+    }
+
+    async function loadReports() {
+        const params = {
+            system_id: document.getElementById("filterSystem").value,
+            status: document.getElementById("filterStatus").value,
+            tag_id: document.getElementById("filterTag").value,
+            keyword: document.getElementById("filterKeyword").value.trim(),
+        };
+        try {
+            const reports = await api.adminListReports(params);
+            document.getElementById("totalCount").textContent = `共 ${reports.length} 筆`;
+
+            if (!reports.length) {
+                document.getElementById("reportsList").innerHTML = `
+                    <tr><td colspan="9" class="text-center py-5 text-muted-custom">
+                        <i class="bi bi-inbox" style="font-size:2rem;"></i>
+                        <div class="mt-2">尚無資料</div>
+                    </td></tr>`;
+                return;
+            }
+
+            document.getElementById("reportsList").innerHTML = reports.map(r => {
+                const sys = systemsMap[r.system_id];
+                const tagChips = r.tags.map(t =>
+                    `<span class="tag-chip" style="background:${t.color}">${t.name}</span>`
+                ).join("");
+                return `
+                <tr data-report-id="${r.id}">
+                    <td>
+                        <span class="badge" style="background:${sys?.color || '#999'};color:white;">
+                            ${sys?.code || '?'}
+                        </span>
+                    </td>
+                    <td><strong>W${r.week_no}</strong></td>
+                    <td>${r.meeting_name}</td>
+                    <td class="text-muted-custom">${new Date(r.meeting_date).toLocaleDateString('zh-TW')}</td>
+                    <td>${tagChips || '<span class="text-muted-custom">—</span>'}</td>
+                    <td>
+                        <span class="badge-status ${r.status}" style="cursor:pointer;"
+                              onclick="toggleStatus(${r.id})" title="點擊切換狀態">
+                            <i class="bi bi-${r.status === 'published' ? 'check-circle' : 'pencil'}"></i>
+                            ${r.status === 'published' ? '已發布' : '草稿'}
+                        </span>
+                    </td>
+                    <td class="text-muted-custom">${r.created_by || '—'}</td>
+                    <td class="text-muted-custom">${r.updated_by || '—'}</td>
+                    <td style="white-space:nowrap;">
+                        <div class="d-flex gap-2 flex-nowrap">
+                            <a href="/admin/report-editor.html?id=${r.id}"
+                               class="btn-icon" title="編輯">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="/report.html?id=${r.id}" target="_blank"
+                               class="btn-icon preview" title="預覽">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <button class="btn-icon danger" title="刪除"
+                                    onclick="askDelete(${r.id}, '${r.meeting_name.replace(/'/g, "\\'")}')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join("");
+        } catch (err) {
+            console.error(err);
+            toast("載入失敗: " + err.message, "error");
+        }
+    }
+
+    // ============ 右鍵複製/貼上 ============
+    let copiedReport = null;
+    let ctxTargetId = null;
+    const ctxMenu = document.getElementById("rowContextMenu");
+    const ctxCopy = document.getElementById("ctxCopy");
+    const ctxPaste = document.getElementById("ctxPaste");
+
+    function hideContextMenu() {
+        ctxMenu.style.display = "none";
+    }
+
+    function showContextMenu(x, y, { showCopy }) {
+        ctxCopy.classList.toggle("disabled", !showCopy);
+        ctxPaste.classList.toggle("disabled", !copiedReport);
+        ctxMenu.style.display = "block";
+        const maxX = window.innerWidth - ctxMenu.offsetWidth - 8;
+        const maxY = window.innerHeight - ctxMenu.offsetHeight - 8;
+        ctxMenu.style.left = `${Math.min(x, maxX)}px`;
+        ctxMenu.style.top = `${Math.min(y, maxY)}px`;
+    }
+
+    document.getElementById("reportsList").addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        const row = e.target.closest("tr[data-report-id]");
+        ctxTargetId = row ? row.dataset.reportId : null;
+        showContextMenu(e.clientX, e.clientY, { showCopy: !!row });
+    });
+
+    document.addEventListener("click", (e) => {
+        if (!ctxMenu.contains(e.target)) hideContextMenu();
+    });
+    document.addEventListener("scroll", hideContextMenu, true);
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") hideContextMenu();
+    });
+
+    ctxCopy.addEventListener("click", async () => {
+        if (ctxCopy.classList.contains("disabled") || !ctxTargetId) return;
+        hideContextMenu();
+        try {
+            copiedReport = await api.adminGetReport(ctxTargetId);
+            toast("已複製週報內容", "success");
+        } catch (err) {
+            toast("複製失敗: " + err.message, "error");
+        }
+    });
+
+    ctxPaste.addEventListener("click", async () => {
+        if (ctxPaste.classList.contains("disabled") || !copiedReport) return;
+        hideContextMenu();
+        try {
+            const siblings = await api.adminListReports({ system_id: copiedReport.system_id });
+            const usedWeeks = new Set(siblings.map(r => r.week_no));
+            let weekNo = copiedReport.week_no + 1;
+            while (usedWeeks.has(weekNo)) weekNo++;
+
+            await api.adminCreateReport({
+                system_id: copiedReport.system_id,
+                week_no: weekNo,
+                meeting_name: copiedReport.meeting_name,
+                meeting_date: copiedReport.meeting_date,
+                participants: copiedReport.participants,
+                summary: copiedReport.summary,
+                content_markdown: copiedReport.content_markdown,
+                status: "draft",
+                tag_ids: copiedReport.tags.map(t => t.id),
+            });
+            toast(`已貼上為 W${weekNo} 草稿`, "success");
+            loadReports();
+        } catch (err) {
+            toast("貼上失敗: " + err.message, "error");
+        }
+    });
+
+    document.getElementById("reportsList").addEventListener("click", (e) => {
+        const row = e.target.closest("tr[data-report-id]");
+        if (!row || e.target.closest("a, button")) return;
+        const wasSelected = row.classList.contains("row-selected");
+        document.querySelectorAll("#reportsList tr.row-selected")
+            .forEach(tr => tr.classList.remove("row-selected"));
+        if (!wasSelected) row.classList.add("row-selected");
+    });
+
+    window.toggleStatus = async function (id) {
+        try {
+            await api.adminToggleReportStatus(id);
+            toast("狀態已更新", "success");
+            loadReports();
+        } catch (err) {
+            toast("切換失敗: " + err.message, "error");
+        }
+    };
+
+    window.askDelete = function (id, name) {
+        deleteTargetId = id;
+        document.getElementById("deleteTargetName").textContent = name;
+        deleteModal.show();
+    };
+
+    document.getElementById("confirmDeleteBtn").addEventListener("click", async () => {
+        try {
+            await api.adminDeleteReport(deleteTargetId);
+            deleteModal.hide();
+            toast("已刪除", "success");
+            loadReports();
+        } catch (err) {
+            toast("刪除失敗: " + err.message, "error");
+        }
+    });
+
+    document.getElementById("filterKeyword").addEventListener("keyup", (e) => {
+        if (e.key === "Enter") loadReports();
+    });
+
+    document.addEventListener("admin:ready", async () => {
+        // 支援從儀表板卡片帶入 ?status=published / ?status=draft 直接篩選
+        const statusParam = new URLSearchParams(window.location.search).get("status");
+        if (statusParam) document.getElementById("filterStatus").value = statusParam;
+
+        await Promise.all([loadSystems(), loadTags()]);
+        await loadReports();
+    });
+</script>
+</body>
+</html>

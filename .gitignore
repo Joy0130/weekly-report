@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Database
+backend/data/reports.db
+backend/data/reports.db-shm
+backend/data/reports.db-wal
+
+# Uploads
+backend/data/uploads/*
+!backend/data/uploads/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+
+# Backups (不進版控，但保留目錄)
+backups/*
+!backups/.gitkeep
+
+# Pre-restore residue
+backend/data/*.pre_restore_*
+backend/data/uploads.pre_restore_*/
