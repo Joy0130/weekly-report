@@ -20,7 +20,10 @@ def list_systems(db: Session = Depends(get_db)):
             models.System,
             func.count(models.Report.id).label("report_count"),
         )
-        .outerjoin(models.Report, models.Report.system_id == models.System.id)
+        .outerjoin(
+            models.Report,
+            (models.Report.system_id == models.System.id) & (models.Report.status == "published")
+        )
         .filter(models.System.is_active == True)
         .group_by(models.System.id)
         .order_by(models.System.sort_order)
@@ -46,7 +49,8 @@ def get_system(code: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="System not found")
 
     report_count = db.query(func.count(models.Report.id)).filter(
-        models.Report.system_id == system.id
+        models.Report.system_id == system.id,
+        models.Report.status == "published"
     ).scalar()
 
     result = schemas.SystemResponse.model_validate(system)
