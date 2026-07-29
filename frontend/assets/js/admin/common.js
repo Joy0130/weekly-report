@@ -78,6 +78,60 @@
         `;
     }
 
+
+    // ============ Session 逾時提示 Modal ============
+    const SESSION_EXPIRED_MODAL_ID = "sessionExpiredModal";
+    let sessionExpired = false;
+
+    function buildSessionExpiredModal() {
+        if (document.getElementById(SESSION_EXPIRED_MODAL_ID)) return;
+        const wrap = document.createElement("div");
+        wrap.innerHTML = `
+        <div class="modal fade" id="${SESSION_EXPIRED_MODAL_ID}" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger me-2"></i>登入已逾時</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        您已被登出，請重新登入。
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" id="sessionExpiredConfirmBtn">確認</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        `;
+        document.body.appendChild(wrap.firstElementChild);
+        document.getElementById("sessionExpiredConfirmBtn").addEventListener("click", () => {
+            adminLogout();
+        });
+    }
+
+    function markSessionExpired() {
+        if (sessionExpired) return;
+        sessionExpired = true;
+        // 逾時當下先清除本機憑證，避免逾時後的 API 呼叫繼續帶著失效的 token
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
+        localStorage.removeItem("expires_in");
+
+        buildSessionExpiredModal();
+
+        // 用 capture 攔截使用者接下來的任何操作，避免逾時後繼續觸發功能
+        document.addEventListener("click", (e) => {
+            if (!sessionExpired) return;
+            const modalEl = document.getElementById(SESSION_EXPIRED_MODAL_ID);
+            if (modalEl && modalEl.contains(e.target)) return; // 放行 modal 內部的點擊
+            e.preventDefault();
+            e.stopPropagation();
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
+        }, true);
+    }
+
     // ============ 自動登出倒數 ============
     // 重新整理網頁會重新執行整個 script，倒數自然從頭開始，不做任何跨頁保存
     const LOGOUT_WARNING_THRESHOLD = 60; // 秒，低於此值時倒數會變成警示色
@@ -106,7 +160,7 @@
             if (badgeEl) badgeEl.classList.toggle("logout-countdown-warning", remaining <= LOGOUT_WARNING_THRESHOLD);
             if (remaining <= 0) {
                 clearInterval(timer);
-                adminLogout();
+                markSessionExpired();
             }
         }
 
