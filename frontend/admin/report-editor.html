@@ -617,9 +617,7 @@
             document.getElementById("statusSel").value = r.status;
             document.getElementById("summary").value = r.summary || "";
 
-            const md = new Date(r.meeting_date);
-            md.setMinutes(md.getMinutes() - md.getTimezoneOffset());
-            document.getElementById("meetingDate").value = md.toISOString().slice(0, 16);
+            document.getElementById("meetingDate").value = r.meeting_date.slice(0, 16);
 
             // participants (JSON array)
             try {
@@ -834,7 +832,7 @@
             system_id: parseInt(document.getElementById("systemId").value),
             week_no: parseInt(document.getElementById("weekNo").value),
             meeting_name: document.getElementById("meetingName").value.trim(),
-            meeting_date: new Date(document.getElementById("meetingDate").value).toISOString(),
+            meeting_date: document.getElementById("meetingDate").value + ":00",
             participants: participants,
             summary: document.getElementById("summary").value.trim(),
             content_markdown: easyMDE.value(),
