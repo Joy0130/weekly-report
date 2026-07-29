@@ -129,12 +129,12 @@
     const deleteModal = new bootstrap.Modal(document.getElementById("deleteModal"));
 
     async function loadSystems() {
-        const systems = await api.getSystems();
+        const systems = await api.adminListSystems();
         const sel = document.getElementById("filterSystem");
         systems.forEach(s => {
             systemsMap[s.id] = s;
             sel.insertAdjacentHTML("beforeend",
-                `<option value="${s.id}">${s.name}</option>`);
+                `<option value="${s.id}">${s.name}${s.is_active ? '' : '（停用）'}</option>`);
         });
     }
 
@@ -175,7 +175,8 @@
                 return `
                 <tr data-report-id="${r.id}">
                     <td>
-                        <span class="badge" style="background:${sys?.color || '#999'};color:white;">
+                        <span class="badge" style="background:${sys && sys.is_active ? sys.color : '#d0d3d9'};color:${sys && sys.is_active ? 'white' : '#8a8f98'};"
+                              title="${sys && !sys.is_active ? '系統已停用' : ''}">
                             ${sys?.code || '?'}
                         </span>
                     </td>
