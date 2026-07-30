@@ -126,6 +126,10 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
 class UserInfo(BaseModel):
     sub: str
     preferred_username: str
@@ -134,9 +138,13 @@ class UserInfo(BaseModel):
     groups: list[str] = []
 
 
-class LoginResponse(BaseModel):
+class TokenResponse(BaseModel):
     access_token: str
     refresh_token: str
     expires_in: int
+    refresh_expires_in: int = 0
     token_type: str
+
+
+class LoginResponse(TokenResponse):
     user: UserInfo

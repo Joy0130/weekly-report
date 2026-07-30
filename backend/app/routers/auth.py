@@ -12,7 +12,7 @@ import httpx
 from fastapi import APIRouter, HTTPException, status, Depends
 
 from app.config import settings
-from app.schemas import LoginRequest, LoginResponse, UserInfo
+from app.schemas import LoginRequest, LoginResponse, RefreshRequest, TokenResponse, UserInfo
 from app.security import get_current_user
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -96,6 +96,7 @@ async def login(body: LoginRequest):
         access_token=tokens["access_token"],
         refresh_token=tokens.get("refresh_token", ""),
         expires_in=tokens.get("expires_in", 1800),
+        refresh_expires_in=tokens.get("refresh_expires_in", 0),
         token_type=tokens.get("token_type", "Bearer"),
         user=UserInfo(
             sub=userinfo.get("sub", ""),
@@ -107,15 +108,22 @@ async def login(body: LoginRequest):
     )
 
 
-@router.post("/refresh")
-async def refresh(refresh_token: str):
-    """用 refresh_token 換新 access_token"""
-    return await _post_token({
+@router.post("/refresh", response_model=TokenResponse)
+async def refresh(body: RefreshRequest):
+    """用 refresh_token 換新 access_token，讓前端可以在不重新登入的情況下延續 session"""
+    tokens = await _post_token({
         "grant_type": "refresh_token",
         "client_id": settings.KEYCLOAK_CLIENT_ID,
         "client_secret": settings.KEYCLOAK_CLIENT_SECRET,
-        "refresh_token": refresh_token,
+        "refresh_token": body.refresh_token,
     })
+    return TokenResponse(
+        access_token=tokens["access_token"],
+        refresh_token=tokens.get("refresh_token", body.refresh_token),
+        expires_in=tokens.get("expires_in", 1800),
+        refresh_expires_in=tokens.get("refresh_expires_in", 0),
+        token_type=tokens.get("token_type", "Bearer"),
+    )
 
 
 @router.get("/me", response_model=UserInfo)

@@ -111,10 +111,8 @@
 
         try {
             const result = await api.login(username, password);
-            localStorage.setItem("access_token", result.access_token);
-            localStorage.setItem("refresh_token", result.refresh_token);
+            api.storeTokens(result);
             localStorage.setItem("user_info", JSON.stringify(result.user));
-            localStorage.setItem("expires_in", result.expires_in);
             window.location.href = "/admin/dashboard.html";
         } catch (err) {
             let msg = err.detail || err.message || "登入失敗";

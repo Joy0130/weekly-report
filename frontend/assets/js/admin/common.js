@@ -110,15 +110,20 @@
         });
     }
 
-    function markSessionExpired() {
+    function markSessionExpired(opts = {}) {
         if (sessionExpired) return;
         sessionExpired = true;
         // 逾時當下先清除本機憑證，避免逾時後的 API 呼叫繼續帶著失效的 token
         localStorage.removeItem("access_token");
         localStorage.removeItem("refresh_token");
-        localStorage.removeItem("expires_in");
+        localStorage.removeItem("token_expires_at");
+        localStorage.removeItem("refresh_token_expires_at");
 
         buildSessionExpiredModal();
+
+        // 通知其他分頁立刻跟進登出；如果是「接收」其他分頁廣播才觸發的（opts.remote），
+        // 就不要再廣播一次，避免分頁互相通知形成無窮迴圈
+        if (!opts.remote) sessionChannel.emit("logout");
 
         // 用 capture 攔截使用者接下來的任何操作，避免逾時後繼續觸發功能
         document.addEventListener("click", (e) => {
@@ -132,9 +137,17 @@
         }, true);
     }
 
-    // ============ 自動登出倒數 ============
-    // 重新整理網頁會重新執行整個 script，倒數自然從頭開始，不做任何跨頁保存
+    // ============ 自動登出倒數（滑動式閒置登出） ============
+    // expireAt 是 refresh_token 的絕對到期時間戳 (localStorage: refresh_token_expires_at)，
+    // 這才是真正的閒置登出期限（也就是 Keycloak 的 SSO Idle Timeout）。
+    // access_token 過期由 api.js 的 request() 在打 API 時反應性換發，不影響這裡的倒數。
+    //
+    // 倒數只會因為「使用者活動」被重置，不會單純因為時間接近到期就自動續命：
+    // 監聽 mousemove/keydown/click/scroll，節流後呼叫 /api/auth/refresh 換發新 token，
+    // 藉此重置 refresh_token 的到期時間；完全沒有活動的話，倒數歸零就會真的登出。
     const LOGOUT_WARNING_THRESHOLD = 60; // 秒，低於此值時倒數會變成警示色
+    const ACTIVITY_REFRESH_THROTTLE_MS = 5 * 60 * 1000; // 有活動時，最多每 5 分鐘呼叫一次換發
+    const ACTIVITY_EVENTS = ["mousemove", "keydown", "click", "scroll"];
 
     function formatCountdown(totalSeconds) {
         const m = Math.floor(totalSeconds / 60);
@@ -143,18 +156,30 @@
     }
 
     function startLogoutCountdown() {
-        const totalSeconds = parseInt(localStorage.getItem("expires_in"), 10) || 1800;
         const textEl = document.getElementById("logoutCountdownText");
         const badgeEl = document.getElementById("logoutCountdown");
         if (!textEl) return;
 
         // 用實際時間戳計算剩餘秒數，而不是每次 tick 遞減一個計數器：
         // 分頁切到背景時瀏覽器會節流/暫停 setInterval，若靠遞減計數器，
-        // 回到分頁時畫面顯示的秒數會跟實際經過的時間對不上（畫面看起來還有時間，但 token 其實已過期）
-        const expireAt = Date.now() + totalSeconds * 1000;
+        // 回到分頁時畫面顯示的秒數會跟實際經過的時間對不上（畫面看起來還有時間，但實際已逾期）
+        let expireAt = parseInt(localStorage.getItem("refresh_token_expires_at"), 10) || (Date.now() + 1800 * 1000);
+        let lastRefreshAt = 0;
         let timer;
 
+        async function refreshNow() {
+            const ok = await api.refreshToken();
+            lastRefreshAt = Date.now();
+            if (ok) {
+                const newExpireAt = parseInt(localStorage.getItem("refresh_token_expires_at"), 10);
+                if (newExpireAt) expireAt = newExpireAt;
+                if (badgeEl) badgeEl.classList.remove("logout-countdown-warning");
+            }
+            return ok;
+        }
+
         function tick() {
+            if (sessionExpired) return;
             const remaining = Math.round((expireAt - Date.now()) / 1000);
             textEl.textContent = formatCountdown(Math.max(remaining, 0));
             if (badgeEl) badgeEl.classList.toggle("logout-countdown-warning", remaining <= LOGOUT_WARNING_THRESHOLD);
@@ -164,13 +189,48 @@
             }
         }
 
-        tick();
-        timer = setInterval(tick, 1000);
+        // 活動觸發換發：平常節流避免每次滑鼠移動都打 API；
+        // 但越接近到期（剩餘時間 <= 警示門檻）時忽略節流，只要一有活動就立刻嘗試換發，
+        // 避免「使用者其實有在操作，卻因為節流間隔還沒到而被登出」
+        let activityPending = false;
+        function onActivity() {
+            if (sessionExpired || activityPending) return;
+            const remaining = expireAt - Date.now();
+            const nearExpiry = remaining <= LOGOUT_WARNING_THRESHOLD * 1000;
+            if (!nearExpiry && Date.now() - lastRefreshAt < ACTIVITY_REFRESH_THROTTLE_MS) return;
 
-        // 分頁從背景切回前景時，setInterval 的累積延遲可能導致畫面沒有即時更新，
-        // 這裡強制立即重新計算一次，避免顯示過期的秒數
+            activityPending = true;
+            refreshNow().then(tick).finally(() => { activityPending = false; });
+        }
+        ACTIVITY_EVENTS.forEach(evt => document.addEventListener(evt, onActivity, { passive: true }));
+
+        // 多分頁同步：其他分頁換發到新 token 時，透過 storage 事件更新本分頁的倒數，
+        // 只在比目前記錄的到期時間「更新」時才採用，避免不同步的事件把較新的到期時間往回蓋
+        window.addEventListener("storage", (e) => {
+            if (e.key === "refresh_token_expires_at" && e.newValue) {
+                const v = parseInt(e.newValue, 10);
+                if (v && v > expireAt) { expireAt = v; tick(); }
+            }
+            if (e.key === "access_token" && e.newValue === null && !sessionExpired) {
+                // 其他分頁清除了 token（例如手動登出），本分頁跟進，不用等到自己的倒數也歸零
+                markSessionExpired();
+            }
+        });
+
+        // 其他分頁明確廣播登出時立刻跟進（見 markSessionExpired 的 sessionChannel.emit("logout")）
+        sessionChannel.on("logout", () => markSessionExpired({ remote: true }));
+
+        // 頁面載入（含重新整理）視為一次活動：先換發一次確保拿到最新到期時間，
+        // 也讓分頁長時間背景後重新整理的行為正確
+        refreshNow().finally(() => {
+            tick();
+            timer = setInterval(tick, 1000);
+        });
+
+        // 分頁從背景切回前景視為一次活動，強制重新計算並視需要換發，
+        // 避免 setInterval 被節流導致畫面顯示過期的秒數
         document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "visible") tick();
+            if (document.visibilityState === "visible") onActivity();
         });
     }
 
@@ -186,7 +246,9 @@
         localStorage.removeItem("access_token");
         localStorage.removeItem("refresh_token");
         localStorage.removeItem("user_info");
-        localStorage.removeItem("expires_in");
+        localStorage.removeItem("token_expires_at");
+        localStorage.removeItem("refresh_token_expires_at");
+        sessionChannel.emit("logout");
         window.location.href = "/admin/login.html";
     };
 
