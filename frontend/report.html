@@ -329,7 +329,7 @@
                     <div class="att-meta">${(a.file_type || '').toUpperCase()} · ${sizeStr}</div>
                 </div>
                 <div class="att-actions">
-                    ${canPreview(a.file_type) ? `
+                    ${canPreview(a) ? `
                         <button class="btn btn-sm btn-outline-primary" onclick="togglePreview(${a.id})">
                             <i class="bi bi-eye me-1"></i>預覽
                         </button>` : ''}
@@ -342,8 +342,14 @@
         </div>`;
     }
 
-    function canPreview(type) {
-        return ["pdf", "word", "image"].includes(type);
+    // mammoth.js 只支援 .docx（OOXML），無法解析舊版 .doc（binary 格式），故排除
+    function isLegacyDoc(filename) {
+        return /\.doc$/i.test(filename || "");
+    }
+
+    function canPreview(a) {
+        if (a.file_type === "word" && isLegacyDoc(a.file_name)) return false;
+        return ["pdf", "word", "image"].includes(a.file_type);
     }
 
     function fileIcon(type) {
@@ -435,6 +441,14 @@
             } else if (type === "image") {
                 box.innerHTML = `<div class="preview-image"><img src="${url}" alt="${name}"></div>`;
             } else if (type === "word") {
+                if (isLegacyDoc(name)) {
+                    box.innerHTML = `<div class="alert alert-warning mt-3">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        舊版 Word 格式（.doc）不支援線上預覽，請下載後查看
+                        <br><a href="${url}" download style="color:#0066cc;">點此下載查看</a>
+                    </div>`;
+                    return;
+                }
                 box.innerHTML = `<div class="preview-docx text-center py-3">
                     <div class="spinner-border spinner-primary" role="status"></div>
                     <p class="text-muted-custom mt-2 mb-0">解析 Word 文件中...</p>
@@ -535,6 +549,10 @@
                 document.getElementById("fileViewerPageInfo").textContent = "";
                 document.getElementById("zoomLevel").textContent = `${this.zoom}%`;
                 const pagesDiv = document.getElementById("filePages");
+                if (isLegacyDoc(filename)) {
+                    pagesDiv.innerHTML = `<div class="text-center py-5" style="color:#888;">舊版 Word 格式（.doc）不支援線上預覽，請下載後查看</div>`;
+                    return;
+                }
                 pagesDiv.innerHTML = `<div class="text-center py-5" style="color:#888;">解析 Word 文件中...</div>`;
                 try {
                     const resp = await fetch(url);
