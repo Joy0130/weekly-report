@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     UPLOAD_DIR: Path = Path("./data/uploads")
     MAX_UPLOAD_SIZE: int = 50 * 1024 * 1024  # 50MB
 
+    # 本地管理者與金鑰
+    ADMIN_USERNAME: str = "Admin"
+    ADMIN_PASSWORD: str = "Futsu@Mis"
+    SECRET_KEY: str = "weekly-report-secret-key-2026"
+
     # Keycloak OAuth2
     KEYCLOAK_BASE_URL: str
     KEYCLOAK_REALM: str = "staff"

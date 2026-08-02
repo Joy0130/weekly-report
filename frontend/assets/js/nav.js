@@ -39,8 +39,8 @@
                         <i class="bi bi-search"></i>
                         <span class="ms-1 d-none d-md-inline">搜尋</span>
                     </button>
-                    <a href="/admin/login.html" class="btn btn-outline-secondary btn-sm">
-                        <i class="bi bi-shield-lock me-1"></i>後台登入
+                    <a href="/admin/login.html" class="btn btn-primary btn-sm ms-1">
+                        <i class="bi bi-person-lock me-1"></i>管理員登入
                     </a>
                 </div>
             </div>

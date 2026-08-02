@@ -12,8 +12,10 @@ import httpx
 from fastapi import APIRouter, HTTPException, status, Depends
 
 from app.config import settings
+from app.local_auth import create_local_token, verify_local_token
 from app.schemas import LoginRequest, LoginResponse, RefreshRequest, TokenResponse, UserInfo
 from app.security import get_current_user
+
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -77,10 +79,31 @@ async def _fetch_userinfo(access_token: str) -> dict:
 @router.post("/login", response_model=LoginResponse)
 async def login(body: LoginRequest):
     """
-    Keycloak ROPC 登入
-    Step 1: POST token 端點
-    Step 2: GET userinfo 取得 preferred_username / name
+    管理者登入 (支援本地 Admin / Futsu@Mis 與 Keycloak ROPC)
     """
+    # 1. 優先驗證本地管理者帳號密碼
+    if body.username.strip() == settings.ADMIN_USERNAME and body.password == settings.ADMIN_PASSWORD:
+        user_info = {
+            "sub": "local-admin",
+            "preferred_username": settings.ADMIN_USERNAME,
+            "name": "系統管理者",
+            "email": "admin@example.com",
+            "groups": ["admin"],
+        }
+        expires_in = 86400  # 24 小時
+        access_token = create_local_token(user_info, expires_in=expires_in)
+        refresh_token = create_local_token({"sub": "local-admin", "type": "refresh"}, expires_in=expires_in * 7)
+
+        return LoginResponse(
+            access_token=access_token,
+            refresh_token=refresh_token,
+            expires_in=expires_in,
+            refresh_expires_in=expires_in * 7,
+            token_type="Bearer",
+            user=UserInfo(**user_info),
+        )
+
+    # 2. 若非本地管理者，呼叫 Keycloak
     tokens = await _post_token({
         "grant_type": "password",
         "client_id": settings.KEYCLOAK_CLIENT_ID,
@@ -110,7 +133,29 @@ async def login(body: LoginRequest):
 
 @router.post("/refresh", response_model=TokenResponse)
 async def refresh(body: RefreshRequest):
-    """用 refresh_token 換新 access_token，讓前端可以在不重新登入的情況下延續 session"""
+    """用 refresh_token 換新 access_token"""
+    # 1. 優先處理本地 refresh token
+    local_payload = verify_local_token(body.refresh_token)
+    if local_payload and local_payload.get("sub") == "local-admin":
+        user_info = {
+            "sub": "local-admin",
+            "preferred_username": settings.ADMIN_USERNAME,
+            "name": "系統管理者",
+            "email": "admin@example.com",
+            "groups": ["admin"],
+        }
+        expires_in = 86400
+        new_access_token = create_local_token(user_info, expires_in=expires_in)
+        new_refresh_token = create_local_token({"sub": "local-admin", "type": "refresh"}, expires_in=expires_in * 7)
+        return TokenResponse(
+            access_token=new_access_token,
+            refresh_token=new_refresh_token,
+            expires_in=expires_in,
+            refresh_expires_in=expires_in * 7,
+            token_type="Bearer",
+        )
+
+    # 2. Keycloak refresh
     tokens = await _post_token({
         "grant_type": "refresh_token",
         "client_id": settings.KEYCLOAK_CLIENT_ID,
@@ -124,6 +169,7 @@ async def refresh(body: RefreshRequest):
         refresh_expires_in=tokens.get("refresh_expires_in", 0),
         token_type=tokens.get("token_type", "Bearer"),
     )
+
 
 
 @router.get("/me", response_model=UserInfo)

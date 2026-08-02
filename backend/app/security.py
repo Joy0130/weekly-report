@@ -15,8 +15,10 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from app.config import settings
+from app.local_auth import verify_local_token
 
 security = HTTPBearer(auto_error=False)
+
 
 
 class UserInfoCache:
@@ -60,10 +62,16 @@ userinfo_cache = UserInfoCache(ttl=60)
 async def verify_token(token: str) -> dict:
     """
     驗證 access_token 並回傳 userinfo dict
+    - 支援本地簽發 Token (Local Admin)
     - 快取命中直接返回
     - 未命中呼叫 Keycloak userinfo，快取結果
     """
+    local_user = verify_local_token(token)
+    if local_user:
+        return local_user
+
     cached = userinfo_cache.get(token)
+
     if cached:
         return cached
 

@@ -56,16 +56,34 @@
         localStorage.setItem(SIDEBAR_COLLAPSE_KEY, collapsed ? "1" : "0");
     };
 
+    function isLocalAdminUser(user) {
+        const token = (typeof api !== "undefined" && api.getToken && api.getToken()) || localStorage.getItem("access_token") || "";
+        if (token.startsWith("local.")) return true;
+        if (!user) {
+            try {
+                const stored = localStorage.getItem("user_info");
+                if (stored) user = JSON.parse(stored);
+            } catch (e) {}
+        }
+        if (user) {
+            if (user.sub === "local-admin") return true;
+            if (user.preferred_username && user.preferred_username.toLowerCase() === "admin") return true;
+        }
+        return false;
+    }
+
     function buildTopbar(pageTitle, user) {
         const initial = (user.name || user.preferred_username || "U").charAt(0);
+        const isLocal = isLocalAdminUser(user);
         return `
         <div class="admin-topbar">
             <h1 class="page-title">${pageTitle}</h1>
             <div class="user-info">
+                ${!isLocal ? `
                 <div class="logout-countdown" id="logoutCountdown" title="距離自動登出剩餘時間">
                     <i class="bi bi-clock-history"></i>
                     <span id="logoutCountdownText">--:--</span>
-                </div>
+                </div>` : ''}
                 <div class="user-avatar">${initial}</div>
                 <div>
                     <div style="font-weight:600;font-size:0.9rem;">${user.name || ''}</div>
@@ -156,6 +174,7 @@
     }
 
     function startLogoutCountdown() {
+        if (isLocalAdminUser(window.currentUser)) return;
         const textEl = document.getElementById("logoutCountdownText");
         const badgeEl = document.getElementById("logoutCountdown");
         if (!textEl) return;
@@ -273,6 +292,9 @@
         const user = await requireAuth();
         if (!user) return;
 
+        const isLocal = isLocalAdminUser(user);
+        document.body.classList.toggle("is-local-admin", isLocal);
+
         // Sidebar
         const sidebarMount = document.getElementById("admin-sidebar");
         if (sidebarMount) {
@@ -286,7 +308,12 @@
         if (topbarMount) {
             const title = document.body.dataset.pageTitle || "後台";
             topbarMount.innerHTML = buildTopbar(title, user);
-            startLogoutCountdown();
+            if (!isLocal) {
+                startLogoutCountdown();
+            } else {
+                const cd = document.getElementById("logoutCountdown");
+                if (cd) cd.style.display = "none";
+            }
         }
 
         highlightSidebar();
