@@ -23,21 +23,22 @@
 
     <div class="admin-content">
         <div id="admin-topbar"></div>
-        <!-- 快速操作按鈕工具列 (緊貼 Topbar 正下方無間隙) -->
-        <div class="admin-subbar">
-            <div class="d-flex gap-2 align-items-center flex-wrap">
-                <a href="/admin/report-editor.html" class="btn btn-primary btn-sm">
-                    <i class="bi bi-plus-lg me-1"></i>新增週報
-                </a>
-                <a href="/admin/reports.html" class="btn btn-outline-primary btn-sm">
-                    <i class="bi bi-list-ul me-1"></i>週報列表
-                </a>
-                <a href="/admin/tags.html" class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-tag me-1"></i>管理標籤
-                </a>
-            </div>
-        </div>
         <main class="admin-main">
+            <!-- 快速操作 -->
+            <section class="dashboard-actions">
+                <div class="dashboard-actions-buttons">
+                    <a href="/admin/report-editor.html" class="btn btn-primary">
+                        <i class="bi bi-plus-lg"></i>新增週報
+                    </a>
+                    <a href="/admin/reports.html" class="btn btn-outline-primary">
+                        <i class="bi bi-list-ul"></i>週報列表
+                    </a>
+                    <a href="/admin/tags.html" class="btn btn-outline-secondary">
+                        <i class="bi bi-tag"></i>管理標籤
+                    </a>
+                </div>
+            </section>
+
             <!-- 統計卡片 -->
             <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 mb-4" id="statsRow">
                 <div class="col">

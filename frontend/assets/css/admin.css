@@ -226,6 +226,53 @@ body.sidebar-collapsed .admin-layout .admin-sidebar .nav-item-link {
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
+/* ============ Dashboard Quick Actions ============ */
+/* 儀表板首個區塊貼齊主內容區上緣 */
+body[data-admin-page="dashboard"] .admin-main {
+    padding-top: 0;
+}
+
+body[data-admin-page="dashboard"] .admin-main > .dashboard-actions:first-child {
+    margin-top: 0;
+}
+
+.dashboard-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    max-width: 100%;
+    margin-right: auto;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding: 1rem 1.25rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    box-shadow: var(--admin-card-shadow);
+}
+
+.dashboard-actions-title {
+    color: var(--color-text);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.dashboard-actions-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.75rem;
+}
+
+.dashboard-actions-buttons .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 40px;
+    padding-inline: 1rem;
+}
+
 .admin-subbar {
     background: #ffffff;
     border-bottom: 1px solid var(--color-border);
