@@ -54,9 +54,9 @@ docker compose ps
 # STATUS 應顯示 (healthy)
 
 # 6. 驗證
-curl http://127.0.0.1:8080/health          # 前端 nginx
-curl http://127.0.0.1:8080/api/health      # 後端 (經 nginx)
-open http://127.0.0.1:8080
+curl http://127.0.0.1:8081/health          # 前端 nginx
+curl http://127.0.0.1:8081/api/health      # 後端 (經 nginx)
+open http://127.0.0.1:8081
 ```
 
 ### macOS Docker Desktop VPN 問題
@@ -160,10 +160,10 @@ sudo systemctl status weekly-report
 
 ```bash
 # 檢查防火牆
-sudo firewall-cmd --add-port=8080/tcp --permanent  # RHEL
+sudo firewall-cmd --add-port=8081/tcp --permanent  # RHEL
 sudo firewall-cmd --reload
 # 或
-sudo ufw allow 8080/tcp                             # Ubuntu
+sudo ufw allow 8081/tcp                             # Ubuntu
 
 # 修改 .env 讓 nginx 綁定其他 port
 NGINX_PORT=80

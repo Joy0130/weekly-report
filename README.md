@@ -10,12 +10,12 @@ cp .env.example .env
 # 2. 啟動
 docker compose up -d --build
 # 3. 驗證
-open http://127.0.0.1:8080
+open http://127.0.0.1:8081
 ```
 
-- 前台：http://127.0.0.1:8080
-- 後台：http://127.0.0.1:8080/admin/login.html
-- API Docs：http://127.0.0.1:8080/api/docs
+- 前台：http://127.0.0.1:8081
+- 後台：http://127.0.0.1:8081/admin/login.html
+- API Docs：http://127.0.0.1:8081/api/docs
 
 **前置條件**：可從主機連到 Keycloak (`https://tkc.futsu.com.tw`)，公司 VPN 需開啟。
 
@@ -166,8 +166,8 @@ docker compose exec backend python -c "from app.database import SessionLocal; ..
 ### 檢查健康狀態
 ```bash
 docker compose ps         # 看 STATUS 欄位是否 (healthy)
-curl http://127.0.0.1:8080/health          # nginx
-curl http://127.0.0.1:8080/api/health      # backend (經 nginx)
+curl http://127.0.0.1:8081/health          # nginx
+curl http://127.0.0.1:8081/api/health      # backend (經 nginx)
 ```
 
 ---
@@ -201,7 +201,7 @@ curl http://127.0.0.1:8080/api/health      # backend (經 nginx)
 | `KEYCLOAK_SCOPE` | `openid profile email` | Scope |
 | `DATABASE_URL` | `sqlite:///./data/reports.db` | SQLite 路徑 |
 | `MAX_UPLOAD_SIZE` | `52428800` (50MB) | 附件單檔上限 |
-| `NGINX_PORT` | `8080` | 對外 Port |
+| `NGINX_PORT` | `8081` | 對外 Port |
 | `DEBUG` | `False` | 是否除錯模式 |
 
 ---
