@@ -443,6 +443,10 @@
             },
             // 客製 preview render：走專案共用 renderMarkdown，支援 ```markmap / ```chart / ```html
             previewRender: function (plainText, previewEl) {
+                // 加上 markdown-body class 讓 github-markdown-css 樣式生效（列表、引用、表格等）
+                if (!previewEl.classList.contains("markdown-body")) {
+                    previewEl.classList.add("markdown-body");
+                }
                 setTimeout(() => {
                     if (typeof window.renderMarkdown === "function") {
                         window.renderMarkdown(previewEl, plainText, { hideHtmlBlockHeader: true });
