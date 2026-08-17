@@ -109,8 +109,9 @@
     color: var(--color-text);
     line-height: 1.4;
     /* 兩行截斷 */
-    display: -webkit-box;
+    display: -webkit-box !important;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
@@ -138,8 +139,9 @@
     font-size: 0.9rem;
     margin: 0.75rem 0;
     line-height: 1.5;
-    display: -webkit-box;
+    display: -webkit-box !important;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
