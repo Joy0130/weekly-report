@@ -31,7 +31,7 @@ echo "[!] 將從備份還原資料："
 echo "    來源: $BACKUP_FILE"
 echo "    目的: backend/data/"
 echo ""
-echo "現有的 backend/data/reports.db 與 uploads/ 會被覆蓋，"
+echo "現有的 backend/data/treports.db 與 uploads/ 會被覆蓋，"
 echo "但會先移到 backend/data/*.pre_restore_YYYYMMDD_HHMMSS/ 備份。"
 echo ""
 read -p "確定繼續嗎？ (yes/no): " confirm
@@ -41,10 +41,10 @@ echo "[INFO] 停止服務..."
 docker compose stop 2>/dev/null || true
 
 STAMP=$(date +%Y%m%d_%H%M%S)
-if [ -f backend/data/reports.db ]; then
-    mv backend/data/reports.db "backend/data/reports.db.pre_restore_${STAMP}"
-    rm -f backend/data/reports.db-wal backend/data/reports.db-shm
-    echo "[INFO] 舊 DB 已備份為 reports.db.pre_restore_${STAMP}"
+if [ -f backend/data/treports.db ]; then
+    mv backend/data/treports.db "backend/data/treports.db.pre_restore_${STAMP}"
+    rm -f backend/data/treports.db-wal backend/data/treports.db-shm
+    echo "[INFO] 舊 DB 已備份為 treports.db.pre_restore_${STAMP}"
 fi
 if [ -d backend/data/uploads ] && [ "$(ls -A backend/data/uploads 2>/dev/null | grep -v '.gitkeep')" ]; then
     mv backend/data/uploads "backend/data/uploads.pre_restore_${STAMP}"

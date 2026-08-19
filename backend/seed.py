@@ -14,7 +14,7 @@ def seed():
 
     # 若已有資料則跳過
     if db.query(models.System).count() > 0:
-        print("[SKIP] 資料已存在，若要重建請先刪除 data/reports.db")
+        print("[SKIP] 資料已存在，若要重建請先刪除 data/treports.db")
         return
 
     # === Systems ===

@@ -7,9 +7,9 @@ venv/
 *.egg-info/
 
 # Database
-backend/data/reports.db
-backend/data/reports.db-shm
-backend/data/reports.db-wal
+backend/data/treports.db
+backend/data/treports.db-shm
+backend/data/treports.db-wal
 
 # Uploads
 backend/data/uploads/*

@@ -189,7 +189,7 @@ crontab -e
 
 備份會：
 - 執行 `PRAGMA wal_checkpoint(TRUNCATE)` 確保資料完整
-- 打包 `reports.db` + `uploads/` 為 tar.gz
+- 打包 `treports.db` + `uploads/` 為 tar.gz
 - 存到 `./backups/wsr_backup_YYYYMMDD_HHMMSS.tar.gz`
 - 自動保留最近 30 份，刪除更舊的
 
@@ -274,7 +274,7 @@ docker compose logs nginx | grep -E " 5[0-9]{2} "     # 5xx 錯誤
 ### 磁碟使用
 ```bash
 du -sh backend/data/*
-# reports.db     100K   (DB)
+# treports.db     100K   (DB)
 # uploads/       50M    (附件)
 ```
 

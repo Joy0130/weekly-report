@@ -31,7 +31,7 @@ tar czf "$BACKUP_FILE" \
     -C backend/data \
     --exclude='*.db-wal' \
     --exclude='*.db-shm' \
-    reports.db uploads/ 2>/dev/null || {
+    treports.db uploads/ 2>/dev/null || {
     echo "[ERROR] 備份失敗 (可能是資料檔案不存在)"
     exit 1
 }

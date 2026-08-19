@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     DEBUG: bool = False
 
     # 資料庫
-    DATABASE_URL: str = "sqlite:///./data/reports.db"
+    DATABASE_URL: str = "sqlite:///./data/treports.db"
 
     # 上傳檔案路徑
     UPLOAD_DIR: Path = Path("./data/uploads")

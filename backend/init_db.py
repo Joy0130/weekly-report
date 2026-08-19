@@ -6,7 +6,7 @@
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path("./data/reports.db")
+DB_PATH = Path("./data/treports.db")
 
 
 def create_tables(conn: sqlite3.Connection):

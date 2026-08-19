@@ -199,7 +199,7 @@ curl http://127.0.0.1:8081/api/health      # backend (經 nginx)
 | `KEYCLOAK_CLIENT_ID` | `oauth2-proxy` | Client ID |
 | `KEYCLOAK_CLIENT_SECRET` | (secret) | Client Secret |
 | `KEYCLOAK_SCOPE` | `openid profile email` | Scope |
-| `DATABASE_URL` | `sqlite:///./data/reports.db` | SQLite 路徑 |
+| `DATABASE_URL` | `sqlite:///./data/treports.db` | SQLite 路徑 |
 | `MAX_UPLOAD_SIZE` | `52428800` (50MB) | 附件單檔上限 |
 | `NGINX_PORT` | `8081` | 對外 Port |
 | `DEBUG` | `False` | 是否除錯模式 |
