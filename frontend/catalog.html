@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>週報目錄 - 週報系統</title>
+    <title>週報目錄 - 專案管理追蹤系統</title>
     <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16x16.png">
@@ -16,111 +17,111 @@
     <link href="/assets/css/theme.css" rel="stylesheet">
     <link href="/assets/css/frontend.css" rel="stylesheet">
 </head>
+
 <body>
 
-<div id="app-nav"></div>
+    <div id="app-nav"></div>
 
-<div class="container py-4">
-    <!-- 麵包屑 -->
-    <nav aria-label="breadcrumb" class="breadcrumb-nav">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/">首頁</a></li>
-            <li class="breadcrumb-item active" id="crumbSystem">目錄</li>
-        </ol>
-    </nav>
+    <div class="container py-4">
+        <!-- 麵包屑 -->
+        <nav aria-label="breadcrumb" class="breadcrumb-nav">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">首頁</a></li>
+                <li class="breadcrumb-item active" id="crumbSystem">目錄</li>
+            </ol>
+        </nav>
 
-    <!-- 系統標題 -->
-    <div class="catalog-header mb-4" id="catalogHeader">
-        <div class="text-center py-4">
-            <div class="spinner-border spinner-primary" role="status"></div>
+        <!-- 系統標題 -->
+        <div class="catalog-header mb-4" id="catalogHeader">
+            <div class="text-center py-4">
+                <div class="spinner-border spinner-primary" role="status"></div>
+            </div>
         </div>
-    </div>
 
-    <!-- 篩選列 -->
-    <div class="filter-bar mb-4">
-        <div class="row g-2">
-            <div class="col-md-6">
-                <div class="input-group">
-                    <span class="input-group-text bg-white">
-                        <i class="bi bi-search text-muted-custom"></i>
-                    </span>
-                    <input type="text" class="form-control" id="keywordInput"
-                           placeholder="搜尋會議名稱、摘要、內容...">
+        <!-- 篩選列 -->
+        <div class="filter-bar mb-4">
+            <div class="row g-2">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white">
+                            <i class="bi bi-search text-muted-custom"></i>
+                        </span>
+                        <input type="text" class="form-control" id="keywordInput" placeholder="搜尋會議名稱、摘要、內容...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="tagFilter">
+                        <option value="">全部標籤</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="sortSel">
+                        <option value="desc">週次由新到舊</option>
+                        <option value="asc">週次由舊到新</option>
+                    </select>
                 </div>
             </div>
-            <div class="col-md-3">
-                <select class="form-select" id="tagFilter">
-                    <option value="">全部標籤</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <select class="form-select" id="sortSel">
-                    <option value="desc">週次由新到舊</option>
-                    <option value="asc">週次由舊到新</option>
-                </select>
+        </div>
+
+        <!-- 卡片列表 -->
+        <div id="reportList">
+            <div class="text-center py-5">
+                <div class="spinner-border spinner-primary" role="status"></div>
+                <p class="mt-3 text-muted-custom">載入中...</p>
             </div>
         </div>
     </div>
 
-    <!-- 卡片列表 -->
-    <div id="reportList">
-        <div class="text-center py-5">
-            <div class="spinner-border spinner-primary" role="status"></div>
-            <p class="mt-3 text-muted-custom">載入中...</p>
+    <footer class="app-footer">
+        <div class="container text-center">
+            <p class="mb-0"><i class="bi bi-c-circle"></i> 專案管理追蹤系統 - 測試機</p>
         </div>
-    </div>
-</div>
+    </footer>
 
-<footer class="app-footer">
-    <div class="container text-center">
-        <p class="mb-0"><i class="bi bi-c-circle"></i> 2025 週報系統</p>
-    </div>
-</footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/nav.js"></script>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-<script src="/assets/js/api.js"></script>
-<script src="/assets/js/nav.js"></script>
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const systemCode = (params.get("system") || "SAP").toUpperCase();
 
-<script>
-    const params = new URLSearchParams(window.location.search);
-    const systemCode = (params.get("system") || "SAP").toUpperCase();
+        let currentSystem = null;
+        let allReports = [];
+        let allTags = [];
 
-    let currentSystem = null;
-    let allReports = [];
-    let allTags = [];
+        async function init() {
+            try {
+                // 系統資訊
+                currentSystem = await api.getSystem(systemCode);
+                renderHeader(currentSystem);
+                document.title = `${currentSystem.name} 目錄 - 專案管理追蹤系統`;
+                document.getElementById("crumbSystem").textContent = `${currentSystem.name} 目錄`;
 
-    async function init() {
-        try {
-            // 系統資訊
-            currentSystem = await api.getSystem(systemCode);
-            renderHeader(currentSystem);
-            document.title = `${currentSystem.name} 目錄 - 週報系統`;
-            document.getElementById("crumbSystem").textContent = `${currentSystem.name} 目錄`;
+                // 標籤與週報並行載入
+                const [tags, reports] = await Promise.all([
+                    api.getTags(),
+                    api.getSystemReports(systemCode),
+                ]);
+                allTags = tags;
+                allReports = reports;
 
-            // 標籤與週報並行載入
-            const [tags, reports] = await Promise.all([
-                api.getTags(),
-                api.getSystemReports(systemCode),
-            ]);
-            allTags = tags;
-            allReports = reports;
-
-            renderTagFilter(tags);
-            renderList();
-        } catch (err) {
-            console.error(err);
-            document.getElementById("reportList").innerHTML = `
+                renderTagFilter(tags);
+                renderList();
+            } catch (err) {
+                console.error(err);
+                document.getElementById("reportList").innerHTML = `
                 <div class="alert alert-danger">
                     <i class="bi bi-exclamation-triangle me-2"></i>載入失敗：${err.message}
                 </div>`;
+            }
         }
-    }
 
-    function renderHeader(sys) {
-        const iconHtml = sys.logo_url
-            ? `<div class="catalog-icon logo-icon"><img src="${sys.logo_url}" alt="${sys.name}"></div>`
-            : `<div class="catalog-icon" style="background:${sys.color}"><i class="bi ${sys.icon || 'bi-folder-fill'}"></i></div>`;
-        document.getElementById("catalogHeader").innerHTML = `
+        function renderHeader(sys) {
+            const iconHtml = sys.logo_url
+                ? `<div class="catalog-icon logo-icon"><img src="${sys.logo_url}" alt="${sys.name}"></div>`
+                : `<div class="catalog-icon" style="background:${sys.color}"><i class="bi ${sys.icon || 'bi-folder-fill'}"></i></div>`;
+            document.getElementById("catalogHeader").innerHTML = `
             <div class="d-flex align-items-center gap-3">
                 ${iconHtml}
                 <div>
@@ -132,60 +133,60 @@
                     <div class="text-muted-custom" style="font-size:0.85rem;">份週報</div>
                 </div>
             </div>`;
-    }
-
-    function renderTagFilter(tags) {
-        const sel = document.getElementById("tagFilter");
-        sel.innerHTML = '<option value="">全部標籤</option>' +
-            tags.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
-    }
-
-    function renderList() {
-        const keyword = document.getElementById("keywordInput").value.trim().toLowerCase();
-        const tagId = document.getElementById("tagFilter").value;
-        const sortOrder = document.getElementById("sortSel").value;
-
-        let list = [...allReports];
-
-        if (keyword) {
-            list = list.filter(r =>
-                (r.meeting_name || "").toLowerCase().includes(keyword) ||
-                (r.summary || "").toLowerCase().includes(keyword) ||
-                (r.participants || "").toLowerCase().includes(keyword)
-            );
         }
-        if (tagId) {
-            const tid = parseInt(tagId);
-            list = list.filter(r => r.tags.some(t => t.id === tid));
-        }
-        list.sort((a, b) => sortOrder === "asc" ? a.week_no - b.week_no : b.week_no - a.week_no);
 
-        const box = document.getElementById("reportList");
-        if (!list.length) {
-            box.innerHTML = `
+        function renderTagFilter(tags) {
+            const sel = document.getElementById("tagFilter");
+            sel.innerHTML = '<option value="">全部標籤</option>' +
+                tags.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+        }
+
+        function renderList() {
+            const keyword = document.getElementById("keywordInput").value.trim().toLowerCase();
+            const tagId = document.getElementById("tagFilter").value;
+            const sortOrder = document.getElementById("sortSel").value;
+
+            let list = [...allReports];
+
+            if (keyword) {
+                list = list.filter(r =>
+                    (r.meeting_name || "").toLowerCase().includes(keyword) ||
+                    (r.summary || "").toLowerCase().includes(keyword) ||
+                    (r.participants || "").toLowerCase().includes(keyword)
+                );
+            }
+            if (tagId) {
+                const tid = parseInt(tagId);
+                list = list.filter(r => r.tags.some(t => t.id === tid));
+            }
+            list.sort((a, b) => sortOrder === "asc" ? a.week_no - b.week_no : b.week_no - a.week_no);
+
+            const box = document.getElementById("reportList");
+            if (!list.length) {
+                box.innerHTML = `
                 <div class="text-center py-5">
                     <i class="bi bi-inbox text-muted-custom" style="font-size:4rem;"></i>
                     <p class="mt-3 text-muted-custom">找不到符合條件的週報</p>
                 </div>`;
-            return;
-        }
+                return;
+            }
 
-        box.innerHTML = `
+            box.innerHTML = `
             <div class="text-muted-custom mb-3">共 <strong>${list.length}</strong> 份週報</div>
             <div class="row g-3">
                 ${list.map(r => renderCard(r)).join("")}
             </div>`;
-    }
+        }
 
-    function renderCard(r) {
-        let participants = [];
-        try { participants = JSON.parse(r.participants || "[]"); } catch {}
-        const dateStr = new Date(r.meeting_date).toLocaleDateString('zh-TW', {
-            year: 'numeric', month: '2-digit', day: '2-digit'
-        });
-        const color = currentSystem.color;
+        function renderCard(r) {
+            let participants = [];
+            try { participants = JSON.parse(r.participants || "[]"); } catch { }
+            const dateStr = new Date(r.meeting_date).toLocaleDateString('zh-TW', {
+                year: 'numeric', month: '2-digit', day: '2-digit'
+            });
+            const color = currentSystem.color;
 
-        return `
+            return `
         <div class="col-md-6 col-lg-4">
             <a href="/report.html?id=${r.id}" class="week-card" style="--card-color:${color}">
                 <div class="week-card-top">
@@ -198,9 +199,8 @@
                 <div class="week-card-meta">
                     <div><i class="bi bi-calendar-event"></i>${dateStr}</div>
                     ${participants.length ? `
-                        <div><i class="bi bi-people"></i>${participants.slice(0, 3).join('、')}${
-                            participants.length > 3 ? ` +${participants.length - 3}` : ''
-                        }</div>` : ''}
+                        <div><i class="bi bi-people"></i>${participants.slice(0, 3).join('、')}${participants.length > 3 ? ` +${participants.length - 3}` : ''
+                    }</div>` : ''}
                 </div>
                 ${r.summary ? `<p class="week-card-summary">${escapeHtml(r.summary)}</p>` : ''}
                 <div class="week-card-tags">
@@ -211,28 +211,29 @@
                 </div>
             </a>
         </div>`;
-    }
+        }
 
-    function escapeHtml(s) {
-        return String(s || "").replace(/[&<>"']/g, c => ({
-            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-        }[c]));
-    }
+        function escapeHtml(s) {
+            return String(s || "").replace(/[&<>"']/g, c => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            }[c]));
+        }
 
-    document.getElementById("keywordInput").addEventListener("input",
-        debounce(renderList, 200));
-    document.getElementById("tagFilter").addEventListener("change", renderList);
-    document.getElementById("sortSel").addEventListener("change", renderList);
+        document.getElementById("keywordInput").addEventListener("input",
+            debounce(renderList, 200));
+        document.getElementById("tagFilter").addEventListener("change", renderList);
+        document.getElementById("sortSel").addEventListener("change", renderList);
 
-    function debounce(fn, delay) {
-        let t;
-        return function (...args) {
-            clearTimeout(t);
-            t = setTimeout(() => fn.apply(this, args), delay);
-        };
-    }
+        function debounce(fn, delay) {
+            let t;
+            return function (...args) {
+                clearTimeout(t);
+                t = setTimeout(() => fn.apply(this, args), delay);
+            };
+        }
 
-    document.addEventListener("DOMContentLoaded", init);
-</script>
+        document.addEventListener("DOMContentLoaded", init);
+    </script>
 </body>
+
 </html>

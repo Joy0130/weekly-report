@@ -2,18 +2,30 @@
    色票系統 - Design Tokens
    ========================================================================== */
 :root {
-    --color-primary: #3B82F6;     /* Blue 500 - 主要按鈕、連結、選單 */
-    --color-secondary: #F59E0B;   /* Amber 500 - 次要按鈕、標籤、圖表 */
-    --color-accent: #06B6D4;      /* Cyan 500 - Highlight、Icon、通知 */
-    --color-success: #22C55E;     /* Green 500 - 成功 */
-    --color-warning: #F59E0B;     /* Amber 500 - 警告 */
-    --color-danger: #C74634;      /* Red - 錯誤 */
-    --color-bg: #F8FAFC;          /* Slate 50 - 背景 */
-    --color-surface: #FFFFFF;     /* White - 卡片 */
-    --color-border: #E2E8F0;      /* Slate 200 - 邊框 */
-    --color-text: #0F172A;        /* Slate 900 - 主要文字 */
-    --color-text-muted: #475569;  /* Slate 600 - 次要文字 */
-    --color-text-inverse: #5c5c5c;  /* gray 取消按鈕 */
+    --color-primary: #3B82F6;
+    /* Blue 500 - 主要按鈕、連結、選單 */
+    --color-secondary: #F59E0B;
+    /* Amber 500 - 次要按鈕、標籤、圖表 */
+    --color-accent: #06B6D4;
+    /* Cyan 500 - Highlight、Icon、通知 */
+    --color-success: #22C55E;
+    /* Green 500 - 成功 */
+    --color-warning: #F59E0B;
+    /* Amber 500 - 警告 */
+    --color-danger: #C74634;
+    /* Red - 錯誤 */
+    --color-bg: #fafafa;
+    /* Slate 50 - 背景 */
+    --color-surface: #FFFFFF;
+    /* White - 卡片 */
+    --color-border: #E2E8F0;
+    /* Slate 200 - 邊框 */
+    --color-text: #0F172A;
+    /* Slate 900 - 主要文字 */
+    --color-text-muted: #475569;
+    /* Slate 600 - 次要文字 */
+    --color-text-inverse: #5c5c5c;
+    /* gray 取消按鈕 */
 
     /* 衍生色 - hover / active */
     --color-primary-hover: #2563EB;
@@ -22,7 +34,7 @@
     --color-secondary-hover: #D97706;
     --color-accent-hover: #0891B2;
     --color-danger-hover: #B03D2E;
-    --color-inverse-hover: #7b7b7b;  
+    --color-inverse-hover: #7b7b7b;
 
     /* Bootstrap 主色覆寫 */
     --bs-primary: var(--color-primary);
@@ -45,12 +57,15 @@
 /* ==========================================================================
    全域
    ========================================================================== */
-html, body { height: 100%; }
+html,
+body {
+    height: 100%;
+}
 
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
-                 "Noto Sans TC", "PingFang TC", "Microsoft JhengHei",
-                 Roboto, sans-serif;
+        "Noto Sans TC", "PingFang TC", "Microsoft JhengHei",
+        Roboto, sans-serif;
     background-color: var(--color-bg);
     color: var(--color-text);
     min-height: 100vh;
@@ -58,10 +73,17 @@ body {
     flex-direction: column;
 }
 
-.text-muted-custom { color: var(--color-text-muted) !important; }
+.text-muted-custom {
+    color: var(--color-text-muted) !important;
+}
 
-a { color: var(--color-primary); }
-a:hover { color: var(--color-primary-hover); }
+a {
+    color: var(--color-primary);
+}
+
+a:hover {
+    color: var(--color-primary-hover);
+}
 
 /* ==========================================================================
    Bootstrap 按鈕覆寫
@@ -326,4 +348,6 @@ a:hover { color: var(--color-primary-hover); }
     justify-content: center;
 }
 
-.spinner-primary { color: var(--color-primary); }
+.spinner-primary {
+    color: var(--color-primary);
+}

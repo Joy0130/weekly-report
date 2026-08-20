@@ -14,7 +14,7 @@
             <span class="brand-icon">
                 <i class="bi bi-file-earmark-bar-graph text-white"></i>
             </span>
-            <span>週報後台</span>
+            <span>專案管理追蹤後台</span>
         </a>
 
         <div class="nav-section">主功能</div>
@@ -63,7 +63,7 @@
             try {
                 const stored = localStorage.getItem("user_info");
                 if (stored) user = JSON.parse(stored);
-            } catch (e) {}
+            } catch (e) { }
         }
         if (user) {
             if (user.sub === "local-admin") return true;

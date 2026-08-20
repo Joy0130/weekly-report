@@ -9,7 +9,7 @@
                 <span class="brand-icon">
                     <i class="bi bi-file-earmark-bar-graph"></i>
                 </span>
-                <span>週報系統</span>
+                <span>專案管理追蹤系統</span>
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                     data-bs-target="#mainNav">
@@ -118,7 +118,7 @@
                     </ul>
                 </div>
             `;
-        } catch (e) {}
+        } catch (e) { }
     }
 
     window.logout = function () {
@@ -184,8 +184,8 @@
                                 ${r.content_snippet || r.summary || ''}
                             </div>
                             ${r.tags?.length ? `<div class="mt-2">${r.tags.map(t =>
-                                `<span class="tag-chip" style="background:${t.color}">${t.name}</span>`
-                            ).join("")}</div>` : ''}
+                `<span class="tag-chip" style="background:${t.color}">${t.name}</span>`
+            ).join("")}</div>` : ''}
                         </a>
                     `).join("")}
                 </div>
