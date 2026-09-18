@@ -5,6 +5,12 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      # Keycloak (172.22.200.115) 與本機另一個 Docker 網路 (172.22.0.0/16) 撞網段，
+      # 直連會被導錯而 ConnectTimeout；改走 Docker Desktop 內建 proxy 由宿主機轉送
+      HTTP_PROXY: ${BACKEND_HTTP_PROXY:-http://http.docker.internal:3128}
+      HTTPS_PROXY: ${BACKEND_HTTP_PROXY:-http://http.docker.internal:3128}
+      NO_PROXY: localhost,127.0.0.1,backend,nginx
     volumes:
       - ./backend/data:/app/data
     expose:
